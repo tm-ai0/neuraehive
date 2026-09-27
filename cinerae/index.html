@@ -161,6 +161,40 @@
       .cinerae-panel.open {
         translate: 0 0;
       }
+      /* v0.7.3 — personality: a faint grain over the panel, same family as the
+         Papier noise of the render, so the drawer reads as matter, not a flat. */
+      .cinerae-panel {
+        isolation: isolate;
+      }
+      .cinerae-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        mix-blend-mode: overlay;
+        opacity: 1;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.78 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .cinerae-panel > * {
+        position: relative;
+        z-index: 1;
+      }
+      /* v0.8 — `.cinerae-panel > *` gives every direct child its own stacking
+         context (position relative + z-index 1): a menu dropping out of the
+         dock would stay trapped under the tabs and the body, painted after it
+         in the DOM (the unreadable overlapped text of the mockup). The dock
+         goes above its neighbours, once and for all. */
+      .cinerae-panel > .cinerae-head {
+        z-index: 2;
+      }
+      .cinerae-panel > .cinerae-dock {
+        z-index: 3;
+      }
+      /* hidden must win over every display rule of the panel. */
+      .cinerae-panel [hidden] {
+        display: none !important;
+      }
       .cinerae-panel button {
         font: inherit;
         color: inherit;
@@ -220,32 +254,85 @@
         background: var(--p-text);
       }
 
+      /* ---- v0.8 head: [DÉMO] monogram [AIDE] ---- */
       .cinerae-head {
+        position: relative;
         display: flex;
         align-items: center;
-        gap: 1.6rem;
+        gap: 0.6rem;
         padding: 2rem 3.2rem 1.6rem 4rem;
         border-bottom: 0.5px solid var(--p-line);
         flex: none;
       }
+      .cinerae-grow {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 0;
+      }
+      /* v0.7.3 — the intro's lettering, faded, as the panel's monogram (the
+         font comes from the single local FontFace of the wordmark). v0.8 —
+         it sits in the space between DÉMO and AIDE. */
+      .cinerae-mono {
+        font-family: "Ephesis", var(--p-font);
+        font-size: 3rem;
+        line-height: 1;
+        color: var(--p-text-2);
+        opacity: 0.4;
+        pointer-events: none;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+        white-space: nowrap;
+      }
+      /* .cinerae-panel prefix: the generic « .cinerae-panel button { font:
+         inherit } » above outranks a lone class and was flattening these
+         buttons to 18 px regular (chips, AIDE, the bottom row). */
+      /* DÉMO: a toggle. Released, every setting; no word names that state. */
+      .cinerae-panel .cinerae-demo,
+      .cinerae-panel .cinerae-help {
+        flex: none;
+        height: 5.6rem;
+        min-height: 44px;
+        padding: 0 1.4rem;
+        border: 0.5px solid var(--p-border);
+        background: transparent;
+        border-radius: var(--p-r);
+        font-size: 1.4rem;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--p-text-2);
+        transition-property: background-color, color, border-color;
+        transition-duration: 120ms;
+      }
+      .cinerae-demo[aria-pressed="true"],
+      .cinerae-help[aria-pressed="true"] {
+        background: var(--p-text);
+        color: var(--p-bg);
+        border-color: var(--p-text);
+      }
+      .cinerae-demo:active,
+      .cinerae-help:active {
+        scale: 0.96;
+      }
       .cinerae-seg {
         display: flex;
-        flex: 1;
+        flex: none;
         border: 0.5px solid var(--p-border);
         border-radius: var(--p-r);
         overflow: hidden;
       }
       .cinerae-seg button {
         flex: 1;
-        min-width: 0;
+        min-width: max(5.6rem, 44px);
         height: 5.6rem;
         min-height: 44px;
-        padding: 0 1.6rem;
+        padding: 0 0.4rem;
         border: 0;
         background: transparent;
-        font-size: 1.7rem;
+        font-size: 1.4rem;
         font-weight: 600;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.22em;
         text-transform: uppercase;
         color: var(--p-text-2);
         transition-property: background-color, color;
@@ -258,26 +345,256 @@
       .cinerae-seg button:active {
         scale: 0.96;
       }
-      .cinerae-help {
-        height: 5.6rem;
-        min-height: 44px;
-        padding: 0 2.4rem;
+
+      /* ---- v0.8 FR / EN: a small pill top-left of the SCREEN, outside the
+         panel, for everyone (Démo, released, panel closed, showcase). Faint at
+         rest, full on hover. Above the showcase watermark (25), under #fatal. */
+      .cinerae-lang {
+        position: fixed;
+        left: 1.6rem;
+        top: 1.6rem;
+        z-index: 26;
+        display: flex;
+        padding: 0.3rem;
         border: 0.5px solid var(--p-border);
+        border-radius: 99rem;
+        background: rgba(22, 20, 18, 0.62);
+        backdrop-filter: blur(6px);
+        font-family: var(--p-font);
+        opacity: 0.72;
+        transition-property: opacity;
+        transition-duration: 160ms;
+      }
+      .cinerae-lang:hover,
+      .cinerae-lang:focus-within {
+        opacity: 1;
+      }
+      .cinerae-lang button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 1rem;
+        border: 0;
+        border-radius: 99rem;
         background: transparent;
-        border-radius: var(--p-r);
-        font-size: 1.7rem;
+        appearance: none;
+        cursor: pointer;
+        font: inherit;
+        font-size: max(1.25rem, 11px);
         font-weight: 600;
         letter-spacing: 0.14em;
-        text-transform: uppercase;
+        color: var(--p-text-2);
         transition-property: background-color, color;
         transition-duration: 120ms;
       }
-      .cinerae-help[aria-pressed="true"] {
+      .cinerae-lang button[aria-pressed="true"] {
         background: var(--p-text);
         color: var(--p-bg);
       }
-      .cinerae-help:active {
-        scale: 0.96;
+
+      /* ---- v0.8 devices dock: fixed under the head, never hidden ---- */
+      .cinerae-dock {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 1.2rem 3.2rem 1.2rem 4rem;
+        border-bottom: 0.5px solid var(--p-line);
+        background: rgba(0, 0, 0, 0.18);
+      }
+      .cinerae-picker {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+      /* Each chip takes what its name asks for, the surplus is shared; only
+         the name may shrink (ellipsis), never the kind label. */
+      .cinerae-panel .cinerae-device {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        gap: 0.7rem;
+        height: 4.8rem;
+        min-height: 44px;
+        padding: 0 0.9rem;
+        border: 0.5px solid var(--p-border);
+        border-radius: var(--p-r);
+        background: transparent;
+        font-size: max(1.4rem, 12px);
+        color: var(--p-text-2);
+        white-space: nowrap;
+        text-align: left;
+        transition-property: color, border-color;
+        transition-duration: 120ms;
+      }
+      .cinerae-device[data-on="true"] {
+        color: var(--p-text);
+        border-color: var(--p-text-2);
+      }
+      .cinerae-device[aria-expanded="true"] {
+        border-color: var(--p-text);
+      }
+      .cinerae-device:active {
+        scale: 0.97;
+      }
+      .cinerae-dot {
+        width: 0.8rem;
+        height: 0.8rem;
+        border-radius: 50%;
+        background: var(--p-border);
+        flex: none;
+      }
+      .cinerae-device[data-on="true"] .cinerae-dot {
+        background: var(--p-text);
+      }
+      .cinerae-device-txt {
+        display: grid;
+        min-width: 0;
+        line-height: 1.15;
+      }
+      .cinerae-device-kind {
+        font-size: max(1.05rem, 10px);
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--p-text-2);
+      }
+      .cinerae-device-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cinerae-panel .cinerae-device-more {
+        flex: none;
+        width: 4.8rem;
+        height: 4.8rem;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 0.5px solid var(--p-border);
+        border-radius: var(--p-r);
+        background: transparent;
+        color: var(--p-text-2);
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        transition-property: background-color, color;
+        transition-duration: 120ms;
+      }
+      .cinerae-device-more[aria-pressed="true"] {
+        background: var(--p-text);
+        color: var(--p-bg);
+        border-color: var(--p-text);
+      }
+      /* The chip's menu: drops under the chip, above everything it covers;
+         the last one aligns right so it never leaves the panel. */
+      .cinerae-picker-list {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 0.4rem);
+        z-index: 5;
+        width: max(100%, 26rem);
+        max-width: calc(100vw - 8rem);
+        padding: 0.8rem 1.2rem 1rem;
+        display: grid;
+        gap: 0.6rem;
+        border: 0.5px solid var(--p-border);
+        border-radius: var(--p-r);
+        background: var(--p-bg);
+        box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.55);
+        font-size: 1.6rem;
+      }
+      .cinerae-picker:last-of-type .cinerae-picker-list {
+        left: auto;
+        right: 0;
+      }
+      .cinerae-picker-title {
+        margin: 0.2rem 0 0;
+        font-size: 1.4rem;
+        letter-spacing: 0.06em;
+        color: var(--p-text-2);
+      }
+      .cinerae-panel .cinerae-picker-item {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.6rem 0.4rem;
+        border: 0;
+        border-radius: var(--p-r);
+        background: transparent;
+        text-align: left;
+        font-size: 1.5rem;
+        color: var(--p-text-2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cinerae-picker-item::before {
+        content: "";
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        flex: none;
+        border: 0.5px solid var(--p-border);
+      }
+      .cinerae-picker-item:hover {
+        color: var(--p-text);
+      }
+      .cinerae-picker-item[aria-pressed="true"] {
+        color: var(--p-text);
+        background: var(--p-sl-fill);
+      }
+      .cinerae-picker-item[aria-pressed="true"]::before {
+        background: var(--p-text);
+        border-color: var(--p-text);
+      }
+      /* The "···" drawer: unfolds under the dock, moves only itself. */
+      .cinerae-advanced {
+        flex: none;
+        display: grid;
+        gap: 1rem;
+        padding: 1.2rem 3.2rem 1.6rem 4rem;
+        border-bottom: 0.5px solid var(--p-line);
+        background: rgba(0, 0, 0, 0.1);
+        max-height: 44vh;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--p-border) transparent;
+      }
+      .cinerae-cam-vignette {
+        display: block;
+        width: 100%;
+        height: 11rem;
+        border-radius: var(--p-r);
+        background: #000;
+        object-fit: cover;
+      }
+      .cinerae-cam-vignette.mirrored {
+        scale: -1 1;
+      }
+
+      /* ---- v0.8 fixed tabs: the structure never moves ---- */
+      .cinerae-tabs1 {
+        display: flex;
+        flex: none;
+        border-bottom: 0.5px solid var(--p-line);
+      }
+      .cinerae-tabs1 button {
+        flex: 1;
+        height: 5.2rem;
+        min-height: 44px;
+        border: 0;
+        border-bottom: 0.2rem solid transparent;
+        background: transparent;
+        font-size: 1.6rem;
+        letter-spacing: 0.08em;
+        text-transform: lowercase;
+        color: var(--p-text-2);
+        transition-property: color, border-color;
+        transition-duration: 120ms;
+      }
+      .cinerae-tabs1 button[aria-selected="true"] {
+        color: var(--p-text);
+        border-bottom-color: var(--p-text);
       }
       .cinerae-status {
         flex: none;
@@ -415,8 +732,99 @@
       .cinerae-body[data-mode="demo"] .cinerae-sliders .cinerae-ends {
         font-size: 1.7rem;
       }
+      /* ---- v0.8 pictograms: the setting shows its effect ---- */
+      .cinerae-ico {
+        display: block;
+        width: 2.2rem;
+        height: 2.2rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      /* under the slider's line, which overshoots the track */
+      .cinerae-ends.cinerae-ends-ico {
+        margin-top: 1.2rem;
+      }
+      .cinerae-ends-ico .cinerae-ico {
+        width: 2.8rem;
+        height: 2.8rem;
+      }
+      .cinerae-body[data-mode="demo"] .cinerae-sliders .cinerae-ends-ico .cinerae-ico {
+        width: 3.4rem;
+        height: 3.4rem;
+      }
+      .cinerae-ends-ico span {
+        display: grid;
+        justify-items: center;
+        gap: 0.2rem;
+        color: var(--p-text-2);
+        transition-property: color;
+        transition-duration: 120ms;
+      }
+      .cinerae-ends-ico span:first-child {
+        justify-items: start;
+      }
+      .cinerae-ends-ico span:last-child {
+        justify-items: end;
+      }
+      .cinerae-ends-ico span[data-near="true"] {
+        color: var(--p-text);
+      }
+      /* matière and its nine textures are one block: the slider lights the
+         texture it plays, a tap fixes one. */
+      /* 44 px targets: nine fit on one row from 1536 px up (panel 52 rem),
+         below that the row wraps (7 + 2 at 1280 px) rather than overflow. */
+      .cinerae-textures {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(max(4.6rem, 44px), 1fr));
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+      }
+      .cinerae-panel .cinerae-textures button {
+        aspect-ratio: 1;
+        min-height: 44px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0.5px solid var(--p-line);
+        border-radius: var(--p-r);
+        color: var(--p-text-2);
+        background: var(--p-sl-bg);
+        transition-property: background-color, color, border-color;
+        transition-duration: 120ms;
+      }
+      .cinerae-textures button:hover {
+        color: var(--p-text);
+        border-color: var(--p-border);
+      }
+      .cinerae-textures button[aria-pressed="true"] {
+        background: var(--p-text);
+        color: var(--p-bg);
+        border-color: var(--p-text);
+      }
+      .cinerae-textures .cinerae-ico {
+        width: 70%;
+        height: 70%;
+      }
+      /* ---- v0.8 help line: the role of the last hovered or touched setting ---- */
+      .cinerae-info {
+        flex: none;
+        min-height: 6.4rem;
+        padding: 1.2rem 3.2rem 1.2rem 4rem;
+        border-top: 0.5px solid var(--p-line);
+        font-size: 1.45rem;
+        line-height: 1.35;
+        color: var(--p-text-2);
+        text-wrap: pretty;
+      }
+      .cinerae-info b {
+        color: var(--p-text);
+        font-weight: 600;
+      }
 
-      /* ---- foot: Chaos · undo · Garder ---- */
+      /* ---- foot: Chaos · undo · (Reset, Démo) · (Voir, released) · Garder ---- */
       .cinerae-foot {
         flex: none;
         padding: 1.6rem 3.2rem 2rem 4rem;
@@ -425,24 +833,35 @@
       .cinerae-actions {
         display: flex;
         align-items: center;
-        gap: 1.2rem;
+        gap: 0.8rem;
       }
-      .cinerae-btn-row {
-        flex: 1;
+      .cinerae-panel .cinerae-btn-row {
+        flex: 1 1 auto;
+        min-width: 44px;
         height: 5.6rem;
         min-height: 44px;
+        padding: 0 0.4rem;
         border: 0.5px solid #6a6157;
         background: transparent;
         border-radius: var(--p-r);
-        font-size: 1.8rem;
+        font-size: 1.6rem;
         font-weight: 600;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.22em;
         text-transform: uppercase;
+        white-space: nowrap;
         transition-property: background-color, color;
         transition-duration: 120ms;
       }
+      .cinerae-btn-row[hidden] {
+        display: none;
+      }
+      .cinerae-btn-row[aria-pressed="true"] {
+        background: var(--p-text);
+        color: var(--p-bg);
+      }
       .cinerae-btn-row.cinerae-undo {
-        flex: 0 0 7.2rem;
+        flex: 0 0 max(5.6rem, 44px);
+        padding: 0;
         letter-spacing: 0;
         font-size: 2.4rem;
         font-weight: 400;
@@ -456,65 +875,32 @@
         opacity: 0.3;
         cursor: default;
       }
+      /* Narrow screens (tablet portrait, 1 rem = 7 px): the four buttons keep
+         one line by losing a little size, never their letter-spacing. */
+      @media (max-width: 1023px) {
+        .cinerae-panel .cinerae-btn-row {
+          font-size: 1.4rem;
+        }
+      }
 
-      /* ---- Pro sections: folded, the state on the line ---- */
+      /* ---- the active tab's content ---- */
       .cinerae-pro {
-        margin-top: 2rem;
-        display: grid;
-      }
-      .cinerae-pro details {
-        border-top: 0.5px solid var(--p-line);
-      }
-      .cinerae-pro summary {
-        list-style: none;
-        display: flex;
-        align-items: center;
-        gap: 1.6rem;
-        min-height: 5.6rem;
-        padding: 0 0.4rem;
-        cursor: pointer;
-      }
-      .cinerae-pro summary::-webkit-details-marker {
-        display: none;
-      }
-      .cinerae-sec-name {
-        font-size: 1.6rem;
-        letter-spacing: 0.1em;
-        text-transform: lowercase;
-        color: var(--p-text-2);
-        flex: none;
-      }
-      .cinerae-pro details[open] .cinerae-sec-name {
-        color: var(--p-text);
-      }
-      .cinerae-sec-state {
-        flex: 1;
-        min-width: 0;
-        text-align: end;
-        font-size: 1.6rem;
-        color: var(--p-text-2);
-        font-variant-numeric: tabular-nums;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .cinerae-chev {
-        width: 1.8rem;
-        height: 1.8rem;
-        flex: none;
-        color: var(--p-text-2);
-        transition-property: rotate;
-        transition-duration: 120ms;
-      }
-      .cinerae-pro details[open] .cinerae-chev {
-        rotate: 180deg;
-      }
-      .cinerae-sec-body {
-        padding: 0.4rem 0.4rem 2rem;
         display: grid;
         gap: 1.2rem;
       }
-
+      .cinerae-meta-tabs {
+        gap: 0.4rem 1.6rem;
+      }
+      .cinerae-meta-tabs button {
+        font-size: 1.6rem;
+        letter-spacing: 0.08em;
+        padding: 0.6rem 0.4rem;
+      }
+      .cinerae-sec-body {
+        padding: 0.4rem 0 2rem;
+        display: grid;
+        gap: 1.2rem;
+      }
       /* ---- rows: selects, switches, chips, colors, lines ---- */
       .cinerae-subtabs {
         display: flex;
@@ -550,6 +936,7 @@
         flex: 1;
       }
       .cinerae-select {
+        min-width: 0;
         appearance: none;
         background: var(--p-sl-bg);
         border: 0.5px solid var(--p-border);
@@ -1023,7 +1410,7 @@
         font: inherit;
         font-size: 1.6rem;
         font-weight: 600;
-        letter-spacing: 0.14em;
+        letter-spacing: 0.22em;
         text-transform: uppercase;
         cursor: pointer;
       }
@@ -1101,7 +1488,7 @@
         z-index: 30;
       }
     </style>
-    <script type="module" crossorigin src="/cinerae/assets/index-BOWljtSS.js"></script>
+    <script type="module" crossorigin src="/cinerae/assets/index-D2uma1xy.js"></script>
   </head>
   <body>
     <canvas id="stage"></canvas>
@@ -1119,6 +1506,6 @@
       <div class="error" id="overlay-error"></div>
     </div>
     <div class="cinerae-drop" id="drop-hint">déposer l'image, tout reste local</div>
-    <div id="fatal"></div>
+    <div id="fatal"></div>
   </body>
 </html>

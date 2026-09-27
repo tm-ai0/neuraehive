@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cineræ ; mockup panneau v0.8 ; refonte complète, bandeau appareils permanent</title>
+<style>
+  /* Même charte exacte que index.html : #161412 / #e8e2d6 / #a89f90, blanc = actif,
+     filets 0,5 px, rayons 4 px, monogramme Ephesis, grain de fond. Ce round change
+     le MOTIF, pas juste le contenu :
+     - Bandeau appareils (caméra / micro / midi) fixe en haut de Pro, jamais caché,
+       jamais un niveau à ouvrir : l'essentiel (actif ou non, quelle source) se lit
+       sans un seul tap. Un bouton "···" ouvre les réglages fins (moins fréquents).
+     - Onglets fixes (regarder / composer / réglages) au lieu d'un accordéon :
+       la structure ne bouge jamais, seul le contenu de l'onglet actif change.
+       Plus de scroll perdu à rouvrir une section après avoir refermé une autre.
+     Démo ne change pas (déjà validé : un seul curseur + Garder). */
+  html { font-size: clamp(7px, calc(100vw / 128), 10px); }
+  @font-face {
+    font-family: "Ephesis";
+    src: url("../src/assets/fonts/Ephesis-Regular.ttf") format("truetype");
+    font-display: swap;
+  }
+  :root {
+    --bg: #161412; --panel: rgba(22, 20, 18, 0.96);
+    --sl-bg: #221f1b; --sl-fill: #302b25; --tg-bg: #3a342d; --line: #2e2924; --border: #4a433b;
+    --text: #e8e2d6; --text-2: #a89f90; --r: 0.4rem;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: var(--font); font-size: 1.8rem; line-height: 1.3; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; background: transparent; appearance: none; border: 0; }
+  /* border: 0 : sans lui, chaque bouton gardait le cadre natif du navigateur (onglets, Démo/Pro encadrés). */
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 0.2rem solid var(--text); outline-offset: 0.2rem; }
+
+  .scene { position: fixed; inset: 0; background: radial-gradient(120vw 90vh at 30% 55%, #3a332c 0%, #201c18 45%, #0f0d0b 100%); }
+  .scene .title { position: absolute; left: 3rem; bottom: 2.4rem; font-size: 2rem; letter-spacing: 0.14em; color: var(--text-2); }
+
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(100vw, max(34vw, 30rem));
+    display: flex; flex-direction: column; background: var(--panel);
+    border-inline-start: 0.5px solid var(--border); isolation: isolate; }
+  .panel::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.78 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .panel > * { position: relative; z-index: 1; }
+
+  /* ===== en-tête : mode + monogramme (inchangé) ===== */
+  .head { display: flex; align-items: center; gap: 0.6rem; padding: 2rem 3.2rem 1.6rem 4rem;
+    border-bottom: 0.5px solid var(--line); flex: none; }
+  .seg { display: flex; flex: 1; border: 0.5px solid var(--border); border-radius: var(--r); overflow: hidden; }
+  .seg button { flex: 1; min-width: max(5.6rem, 44px); height: 5.6rem; min-height: 44px; font-size: 1.4rem;
+    font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-2);
+    transition: background-color 120ms, color 120ms; }
+  .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  .help { flex: none; height: 5.6rem; min-height: 44px; padding: 0 1.2rem; margin-inline-start: 0.6rem;
+    border: 0.5px solid var(--border); border-radius: var(--r); font-size: 1.4rem; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-2); }
+  /* FR / EN : petite pastille en haut à gauche de l'ÉCRAN, hors du panneau, visible par
+     tout le monde (Démo, Pro, panneau fermé, vitrine). Discrète au repos, pleine au survol. */
+  .lang { position: fixed; left: 1.6rem; top: 1.6rem; z-index: 20; display: flex; padding: 0.3rem;
+    border: 0.5px solid var(--border); border-radius: 99rem; background: rgba(22, 20, 18, 0.62);
+    backdrop-filter: blur(6px); opacity: 0.72; transition: opacity 160ms; }
+  .lang:hover, .lang:focus-within { opacity: 1; }
+  .lang button { min-width: 44px; min-height: 36px; padding: 0 1rem; border-radius: 99rem; font-size: 1.25rem;
+    font-weight: 600; letter-spacing: 0.14em; color: var(--text-2); transition: background-color 120ms, color 120ms; }
+  .lang button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  /* Démo : un bouton à part, un interrupteur. Relâché = Pro (plus de mot "Pro" écrit). */
+  .demo-btn { flex: none; height: 5.6rem; min-height: 44px; padding: 0 1.8rem; border: 0.5px solid var(--border);
+    border-radius: var(--r); font-size: 1.4rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--text-2); transition: background-color 120ms, color 120ms; }
+  .demo-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .head .grow { flex: 1; display: flex; justify-content: center; align-items: center; min-width: 0; }
+  /* Le monogramme quitte le coin (il chevauchait Aide) pour le vide entre Démo et Aide. */
+  .head .mono { position: static; }
+  .mono { position: absolute; right: 3.2rem; top: 0.2rem; font-family: "Ephesis", var(--font);
+    font-size: 3rem; color: var(--text-2); opacity: 0.4; pointer-events: none;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+
+  /* ===== NOUVEAU : bandeau appareils, fixe, jamais caché, Pro seulement ===== */
+  /* Le bandeau passe AU-DESSUS de ses voisins : .panel > * crée un empilement par enfant
+     (position relative + z-index 1), donc sans ça le menu déroulant restait piégé sous
+     les onglets et le corps, peints après lui ; c'était le texte superposé illisible. */
+  .panel > .dock { z-index: 3; }
+  .dock { display: none; flex: none; align-items: center; gap: 0.6rem; padding: 1.2rem 3.2rem 1.2rem 4rem;
+    border-bottom: 0.5px solid var(--line); background: rgba(0,0,0,0.18); }
+  body[data-mode="pro"] .dock { display: flex; }
+  /* Démo (inchangé, déjà validé) : un seul curseur matière ; tout le Pro disparaît. */
+  .demo-pane { display: none; flex: 1; padding: 2.4rem 3.2rem 2.4rem 4rem; }
+  body[data-mode="demo"] .demo-pane { display: grid; align-content: start; gap: 1rem; }
+  body[data-mode="demo"] .tabs1, body[data-mode="demo"] .body, body[data-mode="demo"] .advanced,
+  body[data-mode="demo"] #voir-btn { display: none; }
+  .device { display: flex; align-items: center; gap: 0.5rem; height: 4.8rem; min-height: 44px;
+    padding: 0 0.9rem; border: 0.5px solid var(--border); border-radius: var(--r);
+    font-size: 1.5rem; color: var(--text-2); white-space: nowrap; flex: 1 1 auto; min-width: 0; }
+  /* largeur selon le contenu : chaque puce prend ce que son nom demande, le surplus se partage. */
+  .device .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--border); flex: none; }
+  .device[data-on="true"] { color: var(--text); border-color: var(--text-2); }
+  .device[data-on="true"] .dot { background: var(--text); }
+  .device .txt { display: grid; min-width: 0; text-align: left; line-height: 1.15; }
+  .device .kind { font-size: 1.1rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+  .device .name { overflow: hidden; text-overflow: ellipsis; }
+  .device-more { flex: none; width: 4.8rem; height: 4.8rem; min-height: 44px; border: 0.5px solid var(--border);
+    border-radius: var(--r); color: var(--text-2); font-size: 1.6rem; font-weight: 600; }
+  .device-more[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+
+  /* Réglages fins (le "···"), un tiroir qui s'ouvre SOUS le bandeau, ne déplace que
+     lui-même, jamais tout le corps en dessous. */
+  .advanced { display: none; flex: none; padding: 1.2rem 3.2rem 1.6rem 4rem; border-bottom: 0.5px solid var(--line);
+    background: rgba(0,0,0,0.1); }
+  .advanced[data-open="true"] { display: grid; gap: 1rem; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.4rem; font-size: 1.6rem; }
+  .switch-track { width: 5.2rem; height: 2.8rem; border-radius: 1.4rem; background: var(--tg-bg);
+    border: 0.5px solid var(--border); position: relative; flex: none; }
+  .switch-thumb { position: absolute; top: 0.3rem; left: 0.3rem; width: 2rem; height: 2rem; border-radius: 1rem;
+    background: var(--text-2); transition: translate 120ms; }
+  .row[data-on="true"] .switch-track { background: var(--text); border-color: var(--text); }
+  .row[data-on="true"] .switch-thumb { translate: 2.4rem 0; background: var(--bg); }
+  .vignette { width: 100%; height: 9rem; border-radius: var(--r); background: #000; object-fit: cover; margin-bottom: 0.4rem; }
+  .picker { position: relative; }
+  .picker-list { display: none; position: absolute; left: 0; top: calc(100% + 0.4rem); z-index: 5;
+    min-width: max(100%, 26rem); padding: 0.4rem 0;
+    border: 0.5px solid var(--border); border-radius: var(--r); background: var(--bg); overflow: hidden;
+    box-shadow: 0 1.2rem 3rem rgba(0,0,0,0.55); }
+  .picker[data-open="true"] .picker-list { display: block; }
+  /* Le deuxième menu (micro) s'aligne à droite de sa puce : sur téléphone, aligné à
+     gauche, il sortait de l'écran. */
+  .picker + .picker .picker-list { left: auto; right: 0; }
+  .picker-list button { display: flex; align-items: center; gap: 0.8rem; width: 100%; min-height: 44px;
+    padding: 0.8rem 1.2rem; text-align: left; font-size: 1.5rem; color: var(--text-2); border: 0; }
+  .picker-list button::before { content: ""; width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+  .picker-list button:hover { color: var(--text); }
+  .picker-list button[aria-pressed="true"] { color: var(--text); background: var(--sl-fill); }
+  .picker-list button[aria-pressed="true"]::before { background: var(--text); }
+
+  /* ===== NOUVEAU : onglets fixes de premier niveau, jamais un accordéon ===== */
+  .tabs1 { display: flex; flex: none; gap: 0; border-bottom: 0.5px solid var(--line); }
+  .tabs1 button { flex: 1; height: 5.2rem; font-size: 1.6rem; letter-spacing: 0.08em; text-transform: lowercase;
+    color: var(--text-2); border-bottom: 0.2rem solid transparent; }
+  .tabs1 button[aria-selected="true"] { color: var(--text); border-color: var(--text); }
+
+  .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 1.6rem 3.2rem 2.4rem 4rem; }
+  .pane1 { display: none; }
+  .pane1[data-active="true"] { display: grid; gap: 1.6rem; }
+
+  .tabs2 { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; border-bottom: 0.5px solid var(--line); margin-bottom: 0.4rem; }
+  .tabs2 button { border: none; border-bottom: 0.2rem solid transparent; color: var(--text-2); font-size: 1.5rem;
+    letter-spacing: 0.06em; text-transform: lowercase; padding: 0.6rem 0.4rem; min-height: 4.4rem; }
+  .tabs2 button[aria-selected="true"] { color: var(--text); border-color: var(--text); }
+  .pane2 { display: none; }
+  .pane2[data-active="true"] { display: grid; gap: 1.4rem; }
+
+  .slider { display: grid; gap: 0.3rem; }
+  .bar { position: relative; height: 5.6rem; }
+  .bar input[type="range"] { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+    background: linear-gradient(to right, var(--sl-fill) var(--fill), var(--sl-bg) var(--fill)); border-radius: var(--r); }
+  .bar input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 0.3rem; height: 8rem; background: var(--text); border: 0; border-radius: 0; }
+  .in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 1.6rem; pointer-events: none; }
+  .in label { font-size: 1.9rem; font-weight: 500; } .in output { font-size: 1.8rem; color: var(--text-2); }
+  .ends { display: flex; justify-content: space-between; font-size: 1.5rem; color: var(--text-2); padding: 0 0.2rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .chip { height: 4.8rem; min-height: 44px; padding: 0 1.6rem; border: 0.5px solid var(--border); border-radius: var(--r); font-size: 1.6rem; color: var(--text-2); }
+  .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .bands { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2rem; align-items: end; height: 7rem; }
+  .band { display: grid; gap: 0.6rem; align-content: end; height: 100%; }
+  .band i { display: block; width: 100%; height: var(--h); border-radius: 0.2rem 0.2rem 0 0; background: var(--text); }
+  .band span { font-size: 1.3rem; color: var(--text-2); text-align: center; }
+  .select-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.8rem; }
+  select { min-width: 0; max-width: 60%; appearance: none; background: var(--sl-bg); border: 0.5px solid var(--border);
+    border-radius: var(--r); color: var(--text); font: inherit; font-size: 1.6rem; padding: 0 1.2rem; height: 4.8rem; min-height: 44px; }
+  select option { background: var(--bg); color: var(--text); }
+  /* ===== pictos : le réglage montre son effet ===== */
+  .ico { display: block; width: 2.2rem; height: 2.2rem; fill: none; stroke: currentColor; stroke-width: 1.3;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .ends.ends-ico { margin-top: 1.4rem; } /* sous le trait du curseur, qui dépasse de la piste */
+  .ends.ends-ico .ico { width: 2.8rem; height: 2.8rem; }
+  .ends.ends-ico span { display: grid; justify-items: center; gap: 0.2rem; color: var(--text-2); }
+  .ends.ends-ico span:first-child { justify-items: start; } .ends.ends-ico span:last-child { justify-items: end; }
+  .ends.ends-ico span[data-near="true"] { color: var(--text); }
+  /* Matière fusionnée : le curseur fait voyager la matière, les 9 textures en dessous
+     s'allument quand le curseur les traverse ; un clic choisit la texture exacte. */
+  .textures { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.4rem; margin-top: 0.6rem; }
+  .textures button { aspect-ratio: 1; display: grid; place-items: center; border: 0.5px solid var(--line);
+    border-radius: var(--r); color: var(--text-2); background: var(--sl-bg); transition: background-color 120ms, color 120ms; }
+  .textures button:hover { color: var(--text); border-color: var(--border); }
+  .textures button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .textures .ico { width: 70%; height: 70%; }
+  /* Ligne d'info, façon vue Info d'Ableton : explique le dernier réglage touché ou survolé. */
+  .info { flex: none; min-height: 6.4rem; padding: 1.2rem 3.2rem 1.2rem 4rem; border-top: 0.5px solid var(--line);
+    font-size: 1.45rem; line-height: 1.35; color: var(--text-2); }
+  .info b { color: var(--text); font-weight: 600; }
+  /* Reset : en Démo seulement dans la rangée du bas (en Pro il vit dans réglages, touche R). */
+  #reset-btn { display: none; }
+  body[data-mode="demo"] #reset-btn { display: block; }
+  .mono-note { font-size: 1.5rem; color: var(--text-2); margin: 0; }
+
+  .foot { flex: none; padding: 1.6rem 3.2rem 2rem 4rem; border-top: 0.5px solid var(--line); display: flex; gap: 0.8rem; }
+  .btn-row { flex: 1; height: 5.6rem; min-height: 44px; border: 0.5px solid #6a6157; border-radius: var(--r);
+    font-size: 1.6rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+  .btn-row:active { background: var(--text); color: var(--bg); }
+
+  .mock { position: fixed; left: 1.6rem; bottom: 6rem; z-index: 10; display: flex; gap: 0.6rem; padding: 0.6rem 1rem;
+    border-radius: var(--r); background: rgba(0,0,0,0.65); border: 0.5px dashed var(--border);
+    font-size: 1.3rem; color: var(--text-2); }
+  .mock b { color: var(--text); }
+</style>
+</head>
+<body data-mode="pro">
+<div class="lang" role="group" aria-label="langue / language">
+  <button type="button" data-lang="fr" lang="fr" aria-label="Français" aria-pressed="true">FR</button>
+  <button type="button" data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+</div>
+<nav class="mock"><b>REFONTE v0.8</b> · Démo à part + bandeau appareils + onglets fixes + FR / EN en pastille</nav>
+<div class="scene"><div class="title">cineræ</div></div>
+
+<aside class="panel">
+  <header class="head">
+    <button type="button" class="demo-btn" id="demo-btn" aria-pressed="false">Démo</button>
+    <span class="grow"><span class="mono">cineræ</span></span>
+    <button type="button" class="help">Aide</button>
+  </header>
+
+  <!-- ===== bandeau appareils : tout ce qui est essentiel, sans un seul tap ===== -->
+  <div class="dock">
+    <div class="picker" id="pk-cam" style="flex:1 1 auto; min-width:0;">
+      <button type="button" class="device" data-on="true" id="dev-cam" style="width:100%;" aria-haspopup="true" aria-expanded="false">
+        <span class="dot"></span><span class="txt"><span class="kind">caméra</span><span class="name">USB webcam</span></span>
+      </button>
+      <div class="picker-list">
+        <button type="button" aria-pressed="true">USB webcam (0408:209d)</button>
+        <button type="button" aria-pressed="false">Webcam intégrée</button>
+        <button type="button" aria-pressed="false">Caméra virtuelle OBS</button>
+      </div>
+    </div>
+    <div class="picker" id="pk-mic" style="flex:1 1 auto; min-width:0;">
+      <button type="button" class="device" data-on="true" id="dev-mic" style="width:100%;" aria-haspopup="true" aria-expanded="false">
+        <span class="dot"></span><span class="txt"><span class="kind">micro</span><span class="name">défaut</span></span>
+      </button>
+      <div class="picker-list">
+        <button type="button" aria-pressed="true">Micro par défaut</button>
+        <button type="button" aria-pressed="false">Micro USB externe</button>
+      </div>
+    </div>
+    <button type="button" class="device" data-on="false" style="flex:1 1 auto; min-width:0;">
+      <span class="dot"></span><span class="txt"><span class="kind">midi</span><span class="name">aucun</span></span>
+    </button>
+    <button type="button" class="device-more" id="btn-advanced" aria-pressed="false" title="réglages fins">···</button>
+  </div>
+
+  <!-- ===== réglages fins caméra, repliés par défaut : sens du geste, brute, fantôme, fond ===== -->
+  <div class="advanced" id="advanced-panel">
+    <img class="vignette" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='180'%3E%3Crect width='100%25' height='100%25' fill='%23000'/%3E%3C/svg%3E" alt="">
+    <div class="row" data-on="true"><span>sens du geste</span><div class="switch-track"><div class="switch-thumb"></div></div></div>
+    <div class="row" data-on="false"><span>caméra brute (C)</span><div class="switch-track"><div class="switch-thumb"></div></div></div>
+    <div class="row" data-on="true"><span>fond appris</span><div class="switch-track"><div class="switch-thumb"></div></div></div>
+    <button type="button" class="btn-row">reprendre le fond</button>
+    <div class="slider"><div class="bar"><input type="range" min="0" max="100" value="0"><div class="in"><label>fantôme</label><output>0 %</output></div></div></div>
+  </div>
+
+  <section class="demo-pane">
+    <div class="slider"><div class="bar" data-hint="matiere"><input type="range" min="0" max="100" value="67"><div class="in"><label>matière</label><output>67</output></div></div>
+      <div class="ends ends-ico" data-hint="matiere"><span><svg class="ico" data-ico="poussiere"></svg>poussière</span><span><svg class="ico" data-ico="fumee"></svg>fumée</span><span><svg class="ico" data-ico="encre"></svg>encre</span><span><svg class="ico" data-ico="cristal"></svg>cristal</span></div></div>
+  </section>
+
+  <!-- ===== onglets fixes : la structure ne bouge jamais ===== -->
+  <nav class="tabs1" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-tab1="regarder">regarder</button>
+    <button type="button" role="tab" aria-selected="false" data-tab1="composer">composer</button>
+    <button type="button" role="tab" aria-selected="false" data-tab1="reglages">réglages</button>
+  </nav>
+
+  <div class="body">
+    <section class="pane1" data-pane1="regarder" data-active="true">
+      <div class="tabs2" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-tab2="corps">corps</button>
+        <button type="button" role="tab" aria-selected="false" data-tab2="empreinte">empreinte</button>
+        <button type="button" role="tab" aria-selected="false" data-tab2="son">son</button>
+      </div>
+      <div class="pane2" data-pane2="corps" data-active="true">
+        <div class="chips" role="group"><button type="button" class="chip" aria-pressed="true">forme</button><button type="button" class="chip" aria-pressed="false">tenue</button><button type="button" class="chip" aria-pressed="false">geste</button></div>
+        <div class="slider" id="matiere-block"><div class="bar" data-hint="matiere"><input type="range" id="matiere" min="0" max="100" value="35"><div class="in"><label>matière</label><output>35</output></div></div>
+          <div class="ends ends-ico" id="matiere-ends" data-hint="matiere"><span><svg class="ico" data-ico="poussiere"></svg>poussière</span><span><svg class="ico" data-ico="fumee"></svg>fumée</span><span><svg class="ico" data-ico="encre"></svg>encre</span><span><svg class="ico" data-ico="cristal"></svg>cristal</span></div>
+          <div class="textures" id="textures" role="group"></div></div>
+        <div class="slider" data-hint="corpsnet"><div class="bar"><input type="range" min="0" max="100" value="40"><div class="in"><label>corps net</label><output>40 %</output></div></div>
+          <div class="ends ends-ico"><span><svg class="ico" data-ico="corps-fondu"></svg>fondu</span><span><svg class="ico" data-ico="corps-net"></svg>net</span></div></div>
+      </div>
+      <div class="pane2" data-pane2="empreinte">
+        <div class="chips" role="group"><button type="button" class="chip" aria-pressed="true">sphère</button><button type="button" class="chip" aria-pressed="false">cube</button><button type="button" class="chip" aria-pressed="false">tore</button></div>
+        <div class="slider"><div class="bar"><input type="range" min="0" max="100" value="50"><div class="in"><label>partage</label><output>50 %</output></div></div></div>
+      </div>
+      <div class="pane2" data-pane2="son">
+        <div class="select-row"><span>quel micro</span><select><option>défaut</option><option>USB externe</option></select></div>
+        <div class="bands"><div class="band"><i style="--h:22%"></i><span>graves</span></div><div class="band"><i style="--h:58%"></i><span>bas-méd</span></div><div class="band"><i style="--h:70%"></i><span>médiums</span></div><div class="band"><i style="--h:30%"></i><span>aigus</span></div><div class="band"><i style="--h:85%"></i><span>coups</span></div></div>
+      </div>
+    </section>
+
+    <section class="pane1" data-pane1="composer">
+      <div class="tabs2" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-tab2="scenes">scènes</button>
+        <button type="button" role="tab" aria-selected="false" data-tab2="modulation">modulation</button>
+      </div>
+      <div class="pane2" data-pane2="scenes" data-active="true">
+        <div class="chips" role="group"><button type="button" class="chip" aria-pressed="true">Aube</button><button type="button" class="chip" aria-pressed="false">Encre</button><button type="button" class="chip" aria-pressed="false">Éclats</button><button type="button" class="chip" aria-pressed="false">Transe</button></div>
+      </div>
+      <div class="pane2" data-pane2="modulation"><p class="mono-note">LFO 1 à 4, cibles son / corps / composition.</p></div>
+    </section>
+
+    <section class="pane1" data-pane1="reglages">
+      <div class="slider"><div class="bar"><input type="range" min="0" max="1000000" value="400000"><div class="in"><label>grains</label><output>400 k</output></div></div></div>
+      <div class="row" data-on="true"><span>vitrine après 20 s</span><div class="switch-track"><div class="switch-thumb"></div></div></div>
+    </section>
+  </div>
+
+  <div class="info" id="info" aria-live="polite">Survole ou touche un réglage : son rôle s'affiche ici.</div>
+
+  <footer class="foot">
+    <button type="button" class="btn-row" data-hint="chaos">Chaos</button>
+    <button type="button" class="btn-row" data-hint="undo" style="flex:0 0 5.6rem;" aria-label="annuler">↶</button>
+    <button type="button" class="btn-row" id="reset-btn" data-hint="reset">Reset</button>
+    <button type="button" class="btn-row" id="voir-btn" data-hint="voir">Voir</button>
+    <button type="button" class="btn-row" data-hint="garder">Garder</button>
+  </footer>
+</aside>
+
+<script>
+  document.querySelectorAll('input[type="range"]').forEach(function (r) {
+    var out = r.closest('.bar').querySelector('output');
+    function sync() { var pct = (r.value - r.min) / (r.max - r.min) * 100; r.style.setProperty('--fill', pct + '%'); }
+    r.addEventListener('input', sync); sync();
+  });
+  // Démo : un seul bouton-interrupteur ; relâché, on est en Pro.
+  document.getElementById('demo-btn').addEventListener('click', function () {
+    var demo = this.getAttribute('aria-pressed') !== 'true';
+    this.setAttribute('aria-pressed', String(demo));
+    document.body.dataset.mode = demo ? 'demo' : 'pro';
+    // En Démo, un seul curseur : son explication est là d'emblée, sans survol (public, écran tactile).
+    if (demo) showHint('matiere'); else { lastHint = null; info.textContent = HINTS[curLang].idle; }
+  });
+  document.querySelectorAll('[data-tab1]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('[data-tab1]').forEach(function (o) { o.setAttribute('aria-selected', String(o === b)); });
+      document.querySelectorAll('.pane1').forEach(function (p) { p.dataset.active = String(p.dataset.pane1 === b.dataset.tab1); });
+    });
+  });
+  document.querySelectorAll('.pane1').forEach(function (pane) {
+    pane.querySelectorAll('[data-tab2]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        pane.querySelectorAll('[data-tab2]').forEach(function (o) { o.setAttribute('aria-selected', String(o === b)); });
+        pane.querySelectorAll('.pane2').forEach(function (p) { p.dataset.active = String(p.dataset.pane2 === b.dataset.tab2); });
+      });
+    });
+  });
+  document.querySelectorAll('.chips').forEach(function (g) {
+    g.querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () {
+        g.querySelectorAll('.chip').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+        c.setAttribute('aria-pressed', 'true');
+      });
+    });
+  });
+  document.querySelectorAll('.row').forEach(function (r) {
+    r.querySelector('.switch-track').addEventListener('click', function () { r.dataset.on = String(r.dataset.on !== 'true'); });
+  });
+  document.getElementById('btn-advanced').addEventListener('click', function () {
+    var open = this.getAttribute('aria-pressed') === 'true';
+    this.setAttribute('aria-pressed', String(!open));
+    document.getElementById('advanced-panel').dataset.open = String(!open);
+  });
+  ['pk-cam', 'pk-mic'].forEach(function (id) {
+    var pk = document.getElementById(id);
+    pk.querySelector('.device').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = pk.dataset.open === 'true';
+      closePickers();
+      pk.dataset.open = String(!open);
+      pk.querySelector('.device').setAttribute('aria-expanded', String(!open));
+    });
+    pk.querySelectorAll('.picker-list button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        pk.querySelectorAll('.picker-list button').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+        pk.querySelector('.name').textContent = b.textContent.replace(/\s*\(.*\)$/, '');
+        pk.querySelector('.device').title = b.textContent; // nom complet au survol, la puce peut couper
+        closePickers();
+      });
+    });
+  });
+  // ---- pictos (SVG en trait, currentColor : ils suivent le blanc actif / gris repos) ----
+  var ICO = {
+    poussiere: '<circle cx="5" cy="7" r=".9"/><circle cx="11" cy="4" r=".9"/><circle cx="17" cy="8" r=".9"/><circle cx="8" cy="13" r=".9"/><circle cx="15" cy="15" r=".9"/><circle cx="20" cy="13" r=".9"/><circle cx="5" cy="19" r=".9"/><circle cx="12" cy="20" r=".9"/><circle cx="19" cy="20" r=".9"/>',
+    fumee: '<path d="M3 15c3-4 6 2 9-2s6 2 9-2"/><path d="M3 9c3-4 6 2 9-2s6 2 9-2" opacity=".55"/><path d="M5 20c2-2 4 1 7-1" opacity=".35"/>',
+    liquide: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/><path d="M9 15a3 3 0 0 0 3 3" opacity=".6"/>',
+    encre: '<path d="M5 12c0-4 3-7 7-6 4 1 7 3 6 7-1 3-4 6-8 5-3 0-5-2-5-6z" fill="currentColor" stroke="none" opacity=".85"/><circle cx="20" cy="19" r="1.3" fill="currentColor" stroke="none"/><circle cx="4" cy="20" r=".8" fill="currentColor" stroke="none"/>',
+    cristal: '<path d="M12 3l7 7-7 11-7-11z"/><path d="M5 10h14M12 3l-3 7 3 11 3-11z" opacity=".6"/>',
+    points: '<g fill="currentColor" stroke="none"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></g>',
+    dither: '<g fill="currentColor" stroke="none"><rect x="4" y="4" width="3" height="3"/><rect x="10" y="4" width="3" height="3"/><rect x="16" y="4" width="3" height="3"/><rect x="7" y="7" width="3" height="3"/><rect x="13" y="7" width="3" height="3"/><rect x="4" y="10" width="3" height="3"/><rect x="16" y="10" width="3" height="3"/><rect x="7" y="13" width="3" height="3"/><rect x="10" y="16" width="3" height="3"/><rect x="4" y="16" width="3" height="3"/><rect x="16" y="16" width="3" height="3"/></g>',
+    lignes: '<path d="M4 5h16M4 9.5h16M4 14h16M4 18.5h16"/>',
+    moire: '<path d="M4 5h16M4 9h16M4 13h16M4 17h16" opacity=".7"/><path d="M5 20L19 4M3 15L13 4M11 20l10-11" opacity=".7"/>',
+    contours: '<ellipse cx="12" cy="12" rx="8.5" ry="7"/><ellipse cx="12" cy="12" rx="5.5" ry="4.3"/><ellipse cx="12" cy="12" rx="2.3" ry="1.8"/>',
+    eclats: '<path d="M4 18l5-12 3 9z"/><path d="M13 5l7 4-5 3z"/><path d="M14 16l6 3-5 2z"/>',
+    'corps-net': '<circle cx="12" cy="7.5" r="3.4" fill="currentColor" stroke="none"/><path d="M4.5 21c1-5 4-7.5 7.5-7.5s6.5 2.5 7.5 7.5z" fill="currentColor" stroke="none"/>',
+    'corps-fondu': '<g fill="currentColor" stroke="none"><circle cx="12" cy="7.5" r="1.3"/><circle cx="9.3" cy="5.8" r="1"/><circle cx="14.6" cy="8.8" r="1"/><circle cx="10.2" cy="10" r=".8"/><circle cx="13.8" cy="4.8" r=".8"/><circle cx="7" cy="18" r="1.2"/><circle cx="12" cy="15.5" r="1.2"/><circle cx="16.5" cy="17.5" r="1.2"/><circle cx="9.5" cy="20.3" r="1"/><circle cx="14.5" cy="20.6" r="1"/><circle cx="5.3" cy="21" r=".8"/><circle cx="19.2" cy="20.8" r=".8"/><circle cx="18.5" cy="12" r=".7"/><circle cx="4.8" cy="13.4" r=".7"/></g>'
+  };
+  document.querySelectorAll('svg[data-ico]').forEach(function (el) {
+    el.setAttribute('viewBox', '0 0 24 24'); el.setAttribute('aria-hidden', 'true'); el.innerHTML = ICO[el.dataset.ico];
+  });
+  // Les 9 textures réelles du moteur (MATERIAL_KEYS, dans l'ordre de renderer.ts)
+  var TEX = [['fumee','fumée'],['liquide','liquide'],['encre','encre'],['points','points'],['dither','dither'],['lignes','lignes'],['moire','moiré'],['contours','contours'],['eclats','éclats']];
+  var texBox = document.getElementById('textures');
+  TEX.forEach(function (t, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.dataset.tex = i; b.title = t[1]; b.setAttribute('aria-label', t[1]);
+    b.setAttribute('aria-pressed', 'false'); b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICO[t[0]] + '</svg>';
+    b.dataset.hint = 'tex'; texBox.appendChild(b);
+  });
+  // Même trajet que MACRO_CURVES.matiere.bodyMat dans panel.ts : le curseur allume la texture qu'il joue.
+  var BODYMAT = [[0, 0], [0.35, 0], [0.66, 2], [1, 3]];
+  function journey(pts, v) { for (var i = 1; i < pts.length; i++) if (v <= pts[i][0]) { var a = pts[i-1], b = pts[i]; return a[1] + (b[1]-a[1]) * (v-a[0]) / (b[0]-a[0]); } return pts[pts.length-1][1]; }
+  var mat = document.getElementById('matiere');
+  function syncMat() {
+    var v = mat.value / 100, tex = Math.round(journey(BODYMAT, v));
+    texBox.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.tex === tex)); });
+    var stops = document.querySelectorAll('#matiere-ends span'), near = Math.round(v * 3);
+    stops.forEach(function (sp, i) { sp.dataset.near = String(i === near); });
+    mat.closest('.bar').querySelector('output').textContent = mat.value;
+  }
+  mat.addEventListener('input', syncMat); syncMat();
+  var demoR = document.querySelector('.demo-pane input[type="range"]');
+  function syncDemo() { var n = Math.round(demoR.value / 100 * 3);
+    document.querySelectorAll('.demo-pane .ends-ico span').forEach(function (sp, i) { sp.dataset.near = String(i === n); });
+    demoR.closest('.bar').querySelector('output').textContent = demoR.value; }
+  demoR.addEventListener('input', syncDemo); syncDemo();
+  texBox.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    texBox.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+    showHint('tex', b.title);
+  });
+
+  // ---- ligne d'info : le rôle du dernier réglage survolé / touché (textes = hints de i18n.ts) ----
+  var HINTS = {
+    fr: { matiere: ['matière', 'de quoi ton corps est fait : grains libres, fumée, encre, ou cristal bien net'],
+          tex: ['texture', "la texture exacte de ton corps ; le curseur passe de l'une à l'autre, un clic en fixe une"],
+          corpsnet: ['corps net', "à 0, on ne te voit que dans ta traînée ; plus haut, ta silhouette reste nette par-dessus"],
+          chaos: ['Chaos', 'tire tous les réglages au hasard'],
+          undo: ['↶', "annule ton dernier geste, jusqu'à vingt"],
+          reset: ['Reset', 'remet tout comme au départ'],
+          voir: ['Voir', "montre ce que voit la caméra, pour régler (jamais en Démo)"],
+          garder: ['Garder', "fige l'image et fabrique ton souvenir à emporter"],
+          idle: "Survole ou touche un réglage : son rôle s'affiche ici." },
+    en: { matiere: ['matter', 'what your body is made of: loose grains, smoke, ink, or sharp crystal'],
+          tex: ['texture', 'the exact texture of your body; the slider moves through them, a click fixes one'],
+          corpsnet: ['crisp body', 'at 0 you only show in your trail; higher, your outline stays sharp on top'],
+          chaos: ['Chaos', 'draws every setting at random'],
+          undo: ['↶', 'undoes your last gesture, up to twenty'],
+          reset: ['Reset', 'puts everything back as it started'],
+          voir: ['View', 'shows what the camera sees, for tuning (never in Demo)'],
+          garder: ['Keep', 'freezes the image and makes your souvenir to take home'],
+          idle: 'Hover or touch a setting: what it does shows here.' }
+  };
+  var curLang = 'fr', lastHint = null, lastExtra = '';
+  var info = document.getElementById('info');
+  function showHint(key, extra) {
+    lastHint = key; lastExtra = extra || '';
+    var h = HINTS[curLang][key]; if (!h) return;
+    info.innerHTML = '<b>' + h[0] + (extra ? ' · ' + extra : '') + '</b>' + (curLang === 'fr' ? ' : ' : ': ') + h[1]; // typo FR : espace avant les deux-points, EN : non
+  }
+  document.querySelectorAll('[data-hint]').forEach(function (el) {
+    ['pointerenter', 'focusin', 'input'].forEach(function (ev) {
+      el.addEventListener(ev, function (e) {
+        if (el.dataset.hint === 'tex') return showHint('tex', el.title);
+        showHint(el.dataset.hint);
+      });
+    });
+  });
+
+  // FR / EN : dans l'app, ce sont les clés de src/i18n.ts ; ici un simple dictionnaire
+  // des textes affichés, repris de i18n.ts, pour juger la longueur réelle des libellés.
+  var EN = {
+    'Démo':'Demo','Aide':'Help','caméra':'camera','micro':'mic','midi':'midi','défaut':'default',
+    'aucun':'none','USB webcam':'USB webcam','Webcam intégrée':'Built-in webcam',
+    'Caméra virtuelle OBS':'OBS virtual camera','Micro par défaut':'Default microphone',
+    'Micro USB externe':'External USB microphone','sens du geste':'gesture direction',
+    'caméra brute (C)':'raw camera (C)','fond appris':'learned background','reprendre le fond':'relearn background',
+    'fantôme':'ghost','regarder':'look','composer':'compose','réglages':'settings','corps':'body',
+    'empreinte':'imprint','son':'sound','forme':'shape','tenue':'hold','geste':'gesture','matière':'matter',
+    'poussière':'dust','fumée':'smoke','encre':'ink','cristal':'crystal','corps net':'crisp body',
+    'sphère':'sphere','tore':'torus','partage':'share','quel micro':'which microphone','graves':'bass',
+    'bas-méd':'lo-mid','médiums':'mids','aigus':'highs','coups':'hits','scènes':'scenes',
+    'Aube':'Dawn','Encre':'Ink','Éclats':'Shards','Transe':'Trance',
+    'LFO 1 à 4, cibles son / corps / composition.':'LFO 1 to 4, targets sound / body / composition.',
+    'grains':'grains','vitrine après 20 s':'showcase after 20 s','Garder':'Keep','Voir':'View',
+    'USB externe':'external USB','réglages fins':'fine settings','fondu':'dissolved','net':'crisp'
+  };
+  var FR = {}; Object.keys(EN).forEach(function (k) { FR[EN[k]] = k; });
+  function applyLang(l) {
+    var map = l === 'en' ? EN : FR;
+    var w = document.createTreeWalker(document.querySelector('.panel'), NodeFilter.SHOW_TEXT); // la pastille FR/EN reste telle quelle
+    var n; while ((n = w.nextNode())) {
+      var t = n.nodeValue.trim(); if (!t || n.parentElement.closest('.lang, .mono')) continue;
+      if (map[t] && map[t] !== t) n.nodeValue = n.nodeValue.replace(t, map[t]);
+    }
+    var more = document.getElementById('btn-advanced'); more.title = l === 'en' ? 'fine settings' : 'réglages fins';
+    document.documentElement.lang = l;
+    curLang = l;
+    var texEN = ['smoke','liquid','ink','dots','dither','lines','moiré','outlines','shards'];
+    texBox.querySelectorAll('button').forEach(function (b, i) { var n = l === 'en' ? texEN[i] : TEX[i][1]; b.title = n; b.setAttribute('aria-label', n); });
+    if (lastHint) showHint(lastHint, lastHint === 'tex' ? texBox.querySelector('[aria-pressed="true"]').title : ''); else if (document.body.dataset.mode === 'demo') showHint('matiere'); else info.textContent = HINTS[l].idle;
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === l)); });
+  }
+  document.querySelectorAll('[data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { applyLang(b.dataset.lang); });
+  });
+
+  function closePickers() {
+    document.querySelectorAll('.picker').forEach(function (o) { o.dataset.open = 'false'; o.querySelector('.device').setAttribute('aria-expanded', 'false'); });
+  }
+  document.addEventListener('click', closePickers);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePickers(); });
+</script>
+</body>
+</html>

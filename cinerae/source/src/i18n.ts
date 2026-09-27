@@ -1,19 +1,16 @@
 // Two languages, one dictionary. Every visible word of the piece goes
-// through t(); the choice is remembered locally, the browser's language is
-// the default. v0.7.1c: labels are short and concrete, three words at
-// most, never a metaphor; the hint carries the one-line explanation.
+// through t(). v0.8: the language is the browser's at every opening and
+// comes back to it when the showcase starts (the next visitor's turn);
+// nothing is remembered. v0.7.1c: labels are short and concrete, three
+// words at most, never a metaphor; the hint carries the one-line
+// explanation.
 
 export type Lang = "fr" | "en";
 
-const STORE = "cinerae-lang";
+export const browserLang = (): Lang =>
+  navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
 
-let lang: Lang = (() => {
-  try {
-    const saved = localStorage.getItem(STORE);
-    if (saved === "fr" || saved === "en") return saved;
-  } catch {}
-  return navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
-})();
+let lang: Lang = browserLang();
 
 export function getLang(): Lang {
   return lang;
@@ -21,22 +18,54 @@ export function getLang(): Lang {
 
 export function setLang(next: Lang) {
   lang = next;
-  try {
-    localStorage.setItem(STORE, next);
-  } catch {}
 }
 
 // [fr, en]
 const DICT: Record<string, [string, string]> = {
   // ---- modes ---------------------------------------------------------------
   "mode.demo": ["Démo", "Demo"],
-  "mode.pro": ["Pro", "Pro"],
-  "btn.aide": ["Aide", "Help"],
-  "btn.garder": ["Garder", "Keep"],
-  "hint.garder": [
-    "figer l'image, enregistrer une image et une boucle de 4 s avec le QR",
-    "freeze the image, save a picture and a 4 s loop with the QR",
+  "hint.demo": [
+    "un seul curseur et les gestes sur l'image ; relâché, tous les réglages",
+    "one slider and the gestures on the image; released, every setting",
   ],
+  "btn.aide": ["Aide", "Help"],
+  "hint.aide": ["comment ça marche, en cinq pages", "how it works, in five pages"],
+  "btn.garder": ["Garder", "Keep"],
+  "btn.voir": ["Voir", "View"],
+  // v0.8 — the help line's texts: you, plain, never a metaphor.
+  "hint.voir": [
+    "montre ce que voit la caméra, pour régler (jamais en Démo)",
+    "shows what the camera sees, for tuning (never in Demo)",
+  ],
+  "hint.garder": [
+    "fige l'image et fabrique ton souvenir à emporter",
+    "freezes the image and makes your souvenir to take home",
+  ],
+  "hint.chaos": ["tire tous les réglages au hasard", "draws every setting at random"],
+  "hint.reset": ["remet tout comme au départ", "puts everything back as it started"],
+  "ui.infoIdle": [
+    "Survole ou touche un réglage : son rôle s'affiche ici.",
+    "Hover or touch a setting: what it does shows here.",
+  ],
+  // v0.8 — the devices dock: three chips, each an on/off dot, a kind label
+  // and the source's name; "···" opens the fine camera settings.
+  "ui.dockOff": ["éteinte", "off"],
+  "ui.dockMicOff": ["éteint", "off"],
+  "ui.midiNoneShort": ["aucun", "none"],
+  "ui.more": ["réglages fins caméra", "fine camera settings"],
+  "hint.more": [
+    "vignette, sens du geste, caméra brute, fond appris, fantôme",
+    "thumbnail, gesture direction, raw camera, learned background, ghost",
+  ],
+  "hint.micChip": [
+    "l'état du micro ; toucher l'allume ou choisit sa source",
+    "the microphone state; tap to turn it on or pick its source",
+  ],
+  "ui.sourceOf": ["source", "source"],
+  "ui.langFr": ["Français", "French"],
+  "ui.langEn": ["Anglais", "English"],
+  "end.fondu": ["fondu", "dissolved"],
+  "end.net": ["net", "crisp"],
   "btn.resume": ["Reprendre", "Resume"],
   "keep.recording": ["Boucle de 4 s en cours…", "Recording the 4 s loop…"],
   "keep.saving": ["Enregistrement…", "Saving…"],
@@ -44,6 +73,26 @@ const DICT: Record<string, [string, string]> = {
   "keep.savedPng": ["Image enregistrée, boucle impossible ici", "Picture saved, no loop on this browser"],
   "keep.failed": ["Enregistrement impossible", "Saving failed"],
   // ---- sections ------------------------------------------------------------
+  "meta.regarder": ["regarder", "look"],
+  "meta.composer": ["composer", "compose"],
+  "meta.reglages": ["réglages", "settings"],
+  "ui.midiChipOff": ["midi non relié", "midi unbound"],
+  "ui.midiChipOn": ["midi relié", "midi linked"],
+  "hint.midiChip": [
+    "l'état midi, relié ou non ; toucher ouvre l'activation et l'apprentissage",
+    "the midi state, linked or not; tap to enable it and learn bindings",
+  ],
+  "ui.camChipOn": ["caméra allumée", "camera on"],
+  "ui.camChipOff": ["caméra éteinte", "camera off"],
+  "hint.camChip": [
+    "l'état de la caméra ; toucher l'allume ou choisit sa source",
+    "the camera state; tap to turn it on or pick its source",
+  ],
+  "ui.camMenu": ["réglages caméra", "camera settings"],
+  "ui.camVignette": [
+    "vignette en direct de la caméra, locale, jamais enregistrée",
+    "live camera thumbnail, local, never recorded",
+  ],
   "sec.corps": ["corps", "body"],
   "sec.empreinte": ["empreinte", "imprint"],
   "sec.son": ["son", "sound"],
@@ -55,8 +104,8 @@ const DICT: Record<string, [string, string]> = {
   // ---- the four demo sliders: named by what they do ------------------------
   "ctl.matiere": ["matière", "matter"],
   "hint.matiere": [
-    "ce dont le corps est fait : poussière libre, fumée, encre, cristal",
-    "what the body is made of: free dust, smoke, ink, crystal",
+    "de quoi ton corps est fait : grains libres, fumée, encre, ou cristal bien net",
+    "what your body is made of: loose grains, smoke, ink, or sharp crystal",
   ],
   "end.poussiere": ["poussière", "dust"],
   "end.fumee": ["fumée", "smoke"],
@@ -78,9 +127,20 @@ const DICT: Record<string, [string, string]> = {
   "ui.bindings": ["liaisons", "bindings"],
   "ui.yes": ["oui", "yes"],
   "ui.no": ["non", "no"],
-  "ui.langue": ["langue", "language"],
   "cam.user": ["avant", "front"],
   "cam.environment": ["arrière", "rear"],
+  // v0.7.4, sources by device name, local enumeration only.
+  "ui.camDevice": ["quelle caméra", "which camera"],
+  "ui.micDevice": ["quel micro", "which microphone"],
+  "ui.deviceAuto": ["automatique", "automatic"],
+  "hint.camDevice": [
+    "les caméras de cette machine ; le choix reste en local",
+    "the cameras of this machine; the choice stays local",
+  ],
+  "hint.micDevice": [
+    "les micros de cette machine ; le choix reste en local",
+    "the microphones of this machine; the choice stays local",
+  ],
   "hint.facing": [
     "quelle caméra : avant pour se voir, arrière pour filmer la salle",
     "which camera: front to see yourself, rear to film the room",
@@ -96,11 +156,11 @@ const DICT: Record<string, [string, string]> = {
   "aide.tab.demo": ["démo", "demo"],
   "aide.tab.gestes": ["gestes", "touch"],
   "aide.tab.garder": ["garder", "keep"],
-  "aide.tab.pro": ["pro", "pro"],
+  "aide.tab.pro": ["régie", "booth"],
   "aide.tab.liens": ["liens", "links"],
   "aide.demo.intro": [
-    "Quatre curseurs, chacun fait une seule chose à l'image. Le trait clair est la valeur jouée.",
-    "Four sliders, each does one thing to the image. The bright line is the value played.",
+    "Un seul curseur : la matière du corps. Le reste se joue sur l'image, au doigt. Le trait clair est la valeur jouée.",
+    "One slider: what the body is made of. The rest is played on the image, by touch. The bright line is the value played.",
   ],
   "aide.demo.matiere": [
     "de la poussière libre à la fumée, à l'encre, au cristal",
@@ -144,9 +204,20 @@ const DICT: Record<string, [string, string]> = {
     "Both files land in the device's downloads. Nothing is sent.",
   ],
   "aide.pro.intro": [
-    "Pro garde les quatre curseurs et déplie tout le reste, section par section.",
-    "Pro keeps the four sliders and unfolds everything else, section by section.",
+    "Démo relâché, tout est là : les appareils en haut, trois onglets, chaque curseur dans la section où il agit.",
+    "Demo released, everything is here: the devices on top, three tabs, each slider in the section where it acts.",
   ],
+  "aide.pro.regarder": ["corps, empreinte, son : ce qui se voit", "body, imprint, sound: what shows"],
+  "aide.pro.composer": ["scènes et modulation : ce qui se prépare", "scenes and modulation: what is prepared"],
+  "aide.pro.reglages": ["grains, temps, teintes, lumière, espace, système", "grains, time, tints, light, space, system"],
+  "aide.pro.dockT": ["appareils", "devices"],
+  "aide.pro.dock": [
+    "caméra, micro, midi : le point dit allumé ou non, toucher choisit la source ; ··· ouvre la vignette et les réglages fins",
+    "camera, microphone, midi: the dot says on or off, tap to pick the source; ··· opens the thumbnail and the fine settings",
+  ],
+  "aide.pro.voir": ["montre ce que voit la caméra, jamais en Démo", "shows what the camera sees, never in Demo"],
+  "aide.pro.infoT": ["ligne d'aide", "help line"],
+  "aide.pro.info": ["au-dessus de Chaos, le rôle du dernier réglage survolé ou touché", "above Chaos, what the last hovered or touched setting does"],
   "aide.perf": [
     "sur PC, mettre Chrome en haute performance dans les réglages graphiques Windows, sinon la caméra est lente",
     "on PC, set Chrome to high performance in the Windows graphics settings, otherwise the camera is slow",
@@ -185,10 +256,15 @@ const DICT: Record<string, [string, string]> = {
     "combien de grains quittent le fond pour former la personne",
     "how many grains leave the field to form the person",
   ],
-  "ctl.bodyMat": ["matière", "matter"],
+  "ctl.bodyMat": ["texture", "texture"],
+  "ctl.corpsNet": ["corps net", "crisp body"],
+  "hint.corpsNet": [
+    "à 0, on ne te voit que dans ta traînée ; plus haut, ta silhouette reste nette par-dessus",
+    "at 0 you only show in your trail; higher, your outline stays sharp on top",
+  ],
   "hint.bodyMat": [
-    "ce dont le corps est fait : fumée, encre, points…",
-    "what the body is made of: smoke, ink, dots…",
+    "la texture exacte de ton corps ; le curseur passe de l'une à l'autre, un clic en fixe une",
+    "the exact texture of your body; the slider moves through them, a click fixes one",
   ],
   "ctl.presenceSize": ["taille", "size"],
   "hint.presenceSize": [
@@ -219,6 +295,11 @@ const DICT: Record<string, [string, string]> = {
   "hint.corpsTint": [
     "les deux couleurs qui peignent le corps",
     "the two colors that paint the body",
+  ],
+  "ctl.eclatsHue": ["teinte éclats", "shard tint"],
+  "hint.eclatsHue": [
+    "éclats : 0 = teinte fixe de la scène, 100 = couleur tirée du sens du déplacement",
+    "shards: 0 = the scene's fixed tint, 100 = a color drawn from the direction of the shove",
   ],
   "ctl.push": ["poussée", "push"],
   "hint.push": [
@@ -388,6 +469,7 @@ const DICT: Record<string, [string, string]> = {
     "the gesture's wind also sweeps the field, or not",
   ],
   "ctl.ghost": ["fantôme", "ghost"],
+  "ctl.bgLearn": ["fond appris", "learned background"],
   "hint.ghost": [
     "un voile à peine visible de l'image caméra, coupé par défaut",
     "a barely-there veil of the camera image, off by default",
@@ -534,6 +616,7 @@ const DICT: Record<string, [string, string]> = {
   "mat.lignes": ["lignes", "lines"],
   "mat.moire": ["moiré", "moiré"],
   "mat.contours": ["contours", "outlines"],
+  "mat.eclats": ["éclats", "shards"],
   // ---- select options ------------------------------------------------------
   "opt.driverAge": ["l'âge du grain", "the grain's age"],
   "opt.driverSpeed": ["la vitesse", "speed"],
@@ -583,17 +666,27 @@ const DICT: Record<string, [string, string]> = {
     "the rate becomes a tempo division, from a quarter beat to 4 bars",
   ],
   "sw.midiLearn": ["apprentissage", "learn"],
+  "sw.bgLearn": ["fond appris", "learned background"],
+  "hint.bgLearn": [
+    "la pièce apprend la salle vide et ne garde comme corps que ce qui en diffère",
+    "the piece learns the empty room and keeps as body only what differs from it",
+  ],
+  "btn.bgReset": ["reprendre le fond", "relearn background"],
+  "hint.bgReset": [
+    "réapprendre la salle depuis l'image du moment, à faire quand elle est vide",
+    "relearn the room from the current image, best done when it is empty",
+  ],
   "sw.rawCam": ["caméra brute", "raw camera"],
   "hint.rawCam": [
-    "l'image caméra sans effets, pour calibrer, Pro seulement, jamais en public",
-    "the plain camera image, for calibration, Pro only, never for the public",
+    "l'image caméra sans effets, pour calibrer, jamais en Démo ni en public",
+    "the plain camera image, for calibration, never in Demo nor for the public",
   ],
   // ---- buttons -------------------------------------------------------------
   "btn.chaos": ["Chaos", "Chaos"],
   "btn.undo": ["Annuler le dernier geste", "Undo the last gesture"],
   "hint.undo": [
-    "revenir d'un geste en arrière, touche Z",
-    "step one gesture back, Z key",
+    "annule ton dernier geste, jusqu'à vingt",
+    "undoes your last gesture, up to twenty",
   ],
   "btn.reset": ["Reset", "Reset"],
   "btn.save": ["sauver", "save"],
@@ -675,7 +768,6 @@ const DICT: Record<string, [string, string]> = {
     "the piece listens to the hits and locks the tempo on its own",
   ],
   "ui.tempoBeat": ["le temps bat ici", "the beat blinks here"],
-  "ui.langSwitch": ["Switch to English", "Passer en français"],
   "ui.openPanel": ["Ouvrir les réglages", "Open the settings"],
   "ui.closePanel": ["Replier les réglages", "Collapse the settings"],
   // ---- sub-tab groups ------------------------------------------------------
@@ -764,6 +856,7 @@ const DICT: Record<string, [string, string]> = {
   "scene.encre": ["Encre", "Ink"],
   "scene.pulsar": ["Pulsar", "Pulsar"],
   "scene.canopee": ["Canopée", "Canopy"],
+  "scene.eclats": ["Éclats", "Shards"],
   // ---- statuses ------------------------------------------------------------
   "st.camOff": ["sans caméra", "no camera"],
   "st.micOff": ["sans micro", "no microphone"],
@@ -802,7 +895,8 @@ const DICT: Record<string, [string, string]> = {
   ],
   // ---- aide ----------------------------------------------------------------
   "aide.key.f": ["plein écran", "fullscreen"],
-  "aide.key.c": ["chaos", "chaos"],
+  "aide.key.c": ["caméra brute, hors Démo", "raw camera, outside Demo"],
+  "aide.key.x": ["chaos", "chaos"],
   "aide.key.z": ["annule le dernier geste", "undoes the last gesture"],
   "aide.key.r": ["reset", "reset"],
   "aide.key.p": ["image PNG", "PNG image"],
