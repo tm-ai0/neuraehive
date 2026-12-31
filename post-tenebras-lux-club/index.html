@@ -83,7 +83,7 @@ void main(){
  vec2 q=p-f*s*.55,h=p-th0;float hd=length(h)/M,hb=TH.z*exp(-hd*hd*TR);q-=h*hb*.42;FT=hb;
  for(int i=0;i<7;i++)if(WV[i].w>0.){vec2 k=p-WV[i].xy;float kd=length(k)/M,j=kd-WV[i].z*.95,env=exp(-j*j*38.)*WV[i].w;if(WV[i].w>.0)CK=max(CK,exp(-j*j*26.)*min(1.,WV[i].w*1.5));q-=k/max(length(k),1.)*M*.075*env*sin(j*16.+1.2);FT+=env*.75;}
  LU=max(smoothstep(.04,.8,max(texture(LM,p/R).r,mi*texture(LM,vec2(2.*C.x-p.x,p.y)/R).r)),CK);
- vec3 col=world(q-C,0);if(K.z>1.)col*=1.-.80*smoothstep(1.45,.75,length(p-K.xy)/K.z)*(1.-.55*clamp(FT,0.,1.));
+ vec3 col=world(q-C,0);if(K.z>1.)col*=1.-.62*smoothstep(1.25,.45,length((p-K.xy)/R)*2.)*smoothstep(0.,.3,K.z/min(R.x,R.y))*(1.-.55*clamp(FT,0.,1.));
  if(RAD>.5){float in1=smoothstep(b,-b,D-edge);if(in1>0.){float rr=D/max(edge,1.);col=mix(col,world(f*(1.-.25*pow(rr,6.)),1),in1);}
   float lip=smoothstep(b,-b,abs(D-edge)-DPR*(1.5+edge/M*5.));col=mix(col,INK[1],lip);}
  float gd=length(p-G.xy),v=abs(G.w);
@@ -232,8 +232,10 @@ function*make(){
  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const v=G[at(i,j,k)]<0;if(v!=G[at(i+1,j,k)]<0)Q(id[at(i,j-1,k-1)],id[at(i,j,k-1)],id[at(i,j,k)],id[at(i,j-1,k)],v);if(v!=G[at(i,j+1,k)]<0)Q(id[at(i-1,j,k-1)],id[at(i-1,j,k)],id[at(i,j,k)],id[at(i,j,k-1)],v);if(v!=G[at(i,j,k+1)]<0)Q(id[at(i-1,j-1,k)],id[at(i,j-1,k)],id[at(i,j,k)],id[at(i-1,j,k)],v)}
  yield;
  // les points, posés sur la peau du volume : serrés dans les creux, rares sur les pleins
- const n=V.length/7,want=Math.round(Math.max(340,Math.min(620,Math.sqrt(w*h)*.56))),P=[];for(let t=0;t<want*14&&P.length<want&&n;t++){const i=(R()*n|0)*7;if(R()>.22+(1-V[i+6])*1.3)continue;const x=V[i],y=V[i+1],z=V[i+2],mn=V[i+6]<.5?.03:.055;let ok=1;for(const p of P)if(Math.abs(p.x-x)<mn&&len(p.x-x,p.y-y,p.z-z)<mn){ok=0;break}if(ok)P.push({x,y,z,n:[V[i+3],V[i+4],V[i+5]],b:-1,r:rnd(.8,1.25)})}
- const a=rnd(0,6.28);P.sort((p,q)=>(p.x-q.x)*Math.cos(a)+(p.y-q.y)*Math.sin(a)+rnd(-.18,.18));return{V:new Float32Array(V),I:new Uint32Array(I),cl:{P,n:0,ex,ey,dir:rnd(.3,1.2)*(R()<.5?1:-1)}}}
+ let bx=1,by=1;if(V.length){const ax=[],ay=[];for(let i=0;i<V.length;i+=7){const k=3.4/(3.4+V[i+2]);ax.push(V[i]*k);ay.push(V[i+1]*k)}const so=a=>a.sort((p,q)=>p-q),qa=(a,t)=>a[a.length*t|0];so(ax);so(ay);const x0=qa(ax,.012),x1=qa(ax,.988),y0=qa(ay,.012),y1=qa(ay,.988);bx=(x1-x0)/2;by=(y1-y0)/2;
+  const kx=w*.455/bx,ky=h*.44/by,s=Math.min(kx,ky),ux=Math.min(1.45,kx/s),uy=Math.min(1.45,ky/s),mx=(x0+x1)/2,my=(y0+y1)/2;for(let i=0;i<V.length;i+=7){V[i]=(V[i]-mx)*ux;V[i+1]=(V[i+1]-my)*uy;const a=V[i+3]/ux,b=V[i+4]/uy,c=V[i+5],l=Math.hypot(a,b,c)||1;V[i+3]=a/l;V[i+4]=b/l;V[i+5]=c/l}bx*=ux;by*=uy}
+ const n=V.length/7,want=Math.round(Math.max(420,Math.min(860,Math.sqrt(w*h)*.8))),P=[];for(let t=0;t<want*14&&P.length<want&&n;t++){const i=(R()*n|0)*7;if(R()>.22+(1-V[i+6])*1.3)continue;const x=V[i],y=V[i+1],z=V[i+2],mn=V[i+6]<.5?.03:.055;let ok=1;for(const p of P)if(Math.abs(p.x-x)<mn&&len(p.x-x,p.y-y,p.z-z)<mn){ok=0;break}if(ok)P.push({x,y,z,n:[V[i+3],V[i+4],V[i+5]],b:-1,r:rnd(.8,1.25)})}
+ const a=rnd(0,6.28);P.sort((p,q)=>(p.x-q.x)*Math.cos(a)+(p.y-q.y)*Math.sin(a)+rnd(-.18,.18));return{V:new Float32Array(V),I:new Uint32Array(I),cl:{P,n:0,bx,by,ex:bx,ey:by,dir:rnd(.3,1.2)*(R()<.5?1:-1)}}}
 function proj(){for(const p of cl.P){p.X=O[0]*p.x+O[1]*p.y+O[2]*p.z;p.Y=O[3]*p.x+O[4]*p.y+O[5]*p.z;p.Z=O[6]*p.x+O[7]*p.y+O[8]*p.z;p.f=-(O[6]*p.n[0]+O[7]*p.n[1]+O[8]*p.n[2]);const k=3.4/(3.4+p.Z);p.sx=w/2+p.X*k*R0;p.sy=h/2+p.Y*k*R0}}
 // poser le doigt : la matière prend corps à cet endroit, et la lumière vient de là
 function look(x,y,dt,still,demo){
@@ -320,7 +322,7 @@ function initGL(){aubeT=sonT=null;
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(g,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  for(const n of['R','C','F','T','NB','DPR','RAD','PRESS','G','K','TH','WV','SPIN','TR','LM','ENC','AUD','NIV','AB','NA','NB2','WP','BT','GR','X1','X2','SY','NSY','INK','CA','CB','P','Q'])U[n]=gl.getUniformLocation(g,n)}
 let q=1,slow=0;
-const pix=()=>{d=Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt(1.5e6/(w*h))))*q;cv.width=fc.width=w*d;cv.height=fc.height=h*d;gl.viewport(0,0,cv.width,cv.height)},fit=()=>{R0=Math.min(Math.min(w,h)*.47,w*.42/cl.ex,h*.42/cl.ey)};
+const pix=()=>{d=Math.min(devicePixelRatio||1,2,Math.max(1,Math.sqrt(1.5e6/(w*h))))*q;cv.width=fc.width=w*d;cv.height=fc.height=h*d;gl.viewport(0,0,cv.width,cv.height)},fit=()=>{R0=cl.bx?Math.min(w*.455/cl.bx,h*.44/cl.by):Math.min(w,h)*.47};
 function size(neuf){w=innerWidth;h=innerHeight;if(!w||!h)return;pix();nxt=ready=null;if(neuf||!mesh||!cl.P.length)seedCloud();else{fit();dusty();ptr.clear();prog=0;press=0}cx=w/2;cy=h/2;fx=Math.min(fx,w);fy=Math.min(fy,h)}
 // l'oreille : graves, médiums, aigus, chacun rapporté à ce qu'il a donné de plus fort récemment. Rien n'est enregistré ni envoyé.
 const mus=[0,0,0],ear=$('ear');let ac=null,an=null,bin,src=null,mic=null,nomic=false;
