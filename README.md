@@ -10,6 +10,7 @@ Le dépôt est le site [nh.thomasmaury.fr](https://nh.thomasmaury.fr) lui-même 
 | Projet | État | En ligne | Dossier |
 |---|---|---|---|
 | Post tenebras lux | Live | [ouvrir](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
+| Post tenebras lux, club study (étude non officielle) | Test | [ouvrir](https://tm-ai0.github.io/neuraehive/post-tenebras-lux-club/) | [post-tenebras-lux-club/](post-tenebras-lux-club/) |
 | Cineræ | Live | [ouvrir](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
 | Synaptic Mirror | Live | [ouvrir](https://nh.thomasmaury.fr/synaptic-mirror/help.html) | [synaptic-mirror/](synaptic-mirror/) |
 | Neural Tides | Live | [ouvrir](https://nh.thomasmaury.fr/limbra-neural-tides/) | [limbra-neural-tides/](limbra-neural-tides/) |
@@ -53,6 +54,7 @@ The repository is the [nh.thomasmaury.fr](https://nh.thomasmaury.fr) site itself
 | Project | Status | Online | Folder |
 |---|---|---|---|
 | Post tenebras lux | Live | [open](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
+| Post tenebras lux, club study (unofficial) | Test | [open](https://tm-ai0.github.io/neuraehive/post-tenebras-lux-club/) | [post-tenebras-lux-club/](post-tenebras-lux-club/) |
 | Cineræ | Live | [open](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
 | Synaptic Mirror | Live | [open](https://nh.thomasmaury.fr/synaptic-mirror/help.html) | [synaptic-mirror/](synaptic-mirror/) |
 | Neural Tides | Live | [open](https://nh.thomasmaury.fr/limbra-neural-tides/) | [limbra-neural-tides/](limbra-neural-tides/) |
