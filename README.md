@@ -9,6 +9,7 @@ Le dépôt est le site [nh.thomasmaury.fr](https://nh.thomasmaury.fr) lui-même 
 
 | Projet | État | En ligne | Dossier |
 |---|---|---|---|
+| Post tenebras lux | Live | [ouvrir](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
 | Cineræ | Live | [ouvrir](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
 | Synaptic Mirror | Live | [ouvrir](https://nh.thomasmaury.fr/synaptic-mirror/help.html) | [synaptic-mirror/](synaptic-mirror/) |
 | Neural Tides | Live | [ouvrir](https://nh.thomasmaury.fr/limbra-neural-tides/) | [limbra-neural-tides/](limbra-neural-tides/) |
@@ -21,6 +22,8 @@ Le dépôt est le site [nh.thomasmaury.fr](https://nh.thomasmaury.fr) lui-même 
 | Prototypes isolés | Experiment | pas en ligne | [experiments/](experiments/) |
 | Axone | Archived | plus en ligne | [archive/axone/](archive/axone/) |
 | Drawing machines | Live | [télécharger la dernière version](https://github.com/tm-ai0/aethereact-drawing-machines/releases/latest) | [dépôt à part](https://github.com/tm-ai0/aethereact-drawing-machines) |
+
+Post tenebras lux est une œuvre tactile sur la paréidolie : on éclaire une forme avec le doigt, et c'est le regard qui décide de ce qu'elle est. Attention, elle affiche des motifs très contrastés en mouvement, qui peuvent gêner les personnes photosensibles ou épileptiques.
 
 Drawing machines, ce sont douze machines à dessiner pour Adobe Illustrator, et des boucles VJ.
 
@@ -49,6 +52,7 @@ The repository is the [nh.thomasmaury.fr](https://nh.thomasmaury.fr) site itself
 
 | Project | Status | Online | Folder |
 |---|---|---|---|
+| Post tenebras lux | Live | [open](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
 | Cineræ | Live | [open](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
 | Synaptic Mirror | Live | [open](https://nh.thomasmaury.fr/synaptic-mirror/help.html) | [synaptic-mirror/](synaptic-mirror/) |
 | Neural Tides | Live | [open](https://nh.thomasmaury.fr/limbra-neural-tides/) | [limbra-neural-tides/](limbra-neural-tides/) |
@@ -61,6 +65,8 @@ The repository is the [nh.thomasmaury.fr](https://nh.thomasmaury.fr) site itself
 | Standalone prototypes | Experiment | not online | [experiments/](experiments/) |
 | Axone | Archived | no longer online | [archive/axone/](archive/axone/) |
 | Drawing machines | Live | [download the latest release](https://github.com/tm-ai0/aethereact-drawing-machines/releases/latest) | [separate repository](https://github.com/tm-ai0/aethereact-drawing-machines) |
+
+Post tenebras lux is a touch piece about pareidolia: you light a form with your finger, and your own eyes decide what it is. Warning: it shows high-contrast moving patterns that may affect photosensitive or epileptic viewers.
 
 Drawing machines are twelve drawing machines for Adobe Illustrator, plus VJ loops.
 
