@@ -57,14 +57,14 @@ vec3 world(vec2 e0,int i){
  float row=l/st+dir*T*.8,ri=floor(row),co=an/st+mod(ri,2.)*.5+dir*T*.22+twist*l/st;
  ST=SY[i];vec3 k1=CA[i],k2=CB[i];if(i==0&&WP.z>0.&&length(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)-WP.xy)<WP.z){ST=NSY;k1=NA;k2=NB2;}
  float son=0.,rd=length(e0)/M;if(NIV>.004)son=texture(AUD,vec2(clamp(rd*1.35+.04*sin(an*3.+l*2.),.02,.98),.5)).r;
- float ft=clamp(FT,0.,1.),lu=max(LU,min(1.,son*1.2)),md=mod(ST,4.);
+ float ft=clamp(FT,0.,1.),lu=max(LU,min(1.,son*1.2+ft*1.1)),md=mod(ST,4.);
  // une nappe qui coule dans le tunnel
  float n1=sin(an*2.+l*2.6+T*.2)+.6*sin(an*5.-l*4.2+T*.13)+.45*sin(l*9.+son*5.)+.35*sin(e0.y/M*26.+l*3.),nap=n1*.21+.42;
  // les lignes de balayage : verticales, horizontales, anneaux ou rayons selon l'ambiance, tordues par la nappe et par le son
  float bend=(n1*.5+son*2.6+ft*2.2*sin(rd*30.))*M*.022,co1,pas=M*(md<1.5?.0175:.03);vec2 g=e0;
  if(md<.5)co1=(g.x+bend+g.y*.12*sin(l*2.))/pas;else if(md<1.5)co1=(g.y+bend)/pas;else if(md<2.5)co1=l*9.+n1*.55+son*1.6;else co1=an*NB/TAU*2.+n1*1.1+l*twist*3.;
  float per=1./max(length(vec2(dFdx(co1),dFdy(co1))),1e-4),aa=clamp(1.1/per*DPR,0.,.5),t=abs(fract(co1)-.5)*2.;per=min(per,1e4);
- float ep=clamp(.12+son*.34+ft*.34+.16*(nap-.4),.06,.72),fin=smoothstep(2.*DPR,5.*DPR,per);
+ float ep=clamp(.12+son*.34+ft*.5+.16*(nap-.4),.06,.72),fin=smoothstep(2.*DPR,5.*DPR,per);
  float tr=1.-fract(co1*0.+(md<1.5?g.y:g.x)/(4.*DPR));tr=step(.38,tr)*.75+.25;
  vec3 a3=vec3(smoothstep(1.-ep-aa,1.-ep+aa,t));if(AB>.01){float o=min(.32,AB*M*.010/per);a3.r=smoothstep(1.-ep-aa,1.-ep+aa,abs(fract(co1+o)-.5)*2.);a3.b=smoothstep(1.-ep-aa,1.-ep+aa,abs(fract(co1-o)-.5)*2.);}
  a3=mix(vec3(ep*.5),a3,fin);float mail=mix(1.,tr,(1.-ft)*fin);a3*=mail;{float r2=l/st+dir*T*.8,ri2=floor(r2),c2=an/st+mod(ri2,2.)*.5+dir*T*.22+twist*l/st;vec2 id2=vec2(mod(floor(c2),NB),mod(ri2,509.)),cd=vec2(fract(c2)-.5,fract(r2)-.5)+(vec2(hs(id2),hs(id2+7.3))-.5)*.62;float px2=D*st,rr=P[i].x*mix(.42,1.18,fr*fr)*(.5+hs(id2+3.1)*.95)*.6,a2=clamp(.9/px2*DPR,0.,.5),ad=mix(min(1.,3.14*rr*rr)*.8,smoothstep(rr+a2,rr-a2,length(cd)),smoothstep(2.*DPR,5.*DPR,px2));a3=mix(vec3(ad)*(i==0?.5:.9),a3,smoothstep(.12,.7,max(lu,ft)));}
@@ -83,7 +83,7 @@ void main(){
  vec2 q=p-f*s*.55,h=p-th0;float hd=length(h)/M,hb=TH.z*exp(-hd*hd*TR);q-=h*hb*.42;FT=hb;
  for(int i=0;i<7;i++)if(WV[i].w>0.){vec2 k=p-WV[i].xy;float kd=length(k)/M,j=kd-WV[i].z*.95,env=exp(-j*j*38.)*WV[i].w;if(WV[i].w>.0)CK=max(CK,exp(-j*j*26.)*min(1.,WV[i].w*1.5));q-=k/max(length(k),1.)*M*.075*env*sin(j*16.+1.2);FT+=env*.75;}
  LU=max(smoothstep(.04,.8,max(texture(LM,p/R).r,mi*texture(LM,vec2(2.*C.x-p.x,p.y)/R).r)),CK);
- vec3 col=world(q-C,0);if(K.z>1.)col*=1.-.62*smoothstep(1.25,.45,length((p-K.xy)/R)*2.)*smoothstep(0.,.3,K.z/min(R.x,R.y))*(1.-.55*clamp(FT,0.,1.));
+ vec3 col=world(q-C,0);if(K.z>1.)col*=1.-.62*smoothstep(1.25,.45,length((p-K.xy)/R)*2.)*smoothstep(0.,.3,K.z/min(R.x,R.y))*(1.-clamp(FT*1.3,0.,1.));
  if(RAD>.5){float in1=smoothstep(b,-b,D-edge);if(in1>0.){float rr=D/max(edge,1.);col=mix(col,world(f*(1.-.25*pow(rr,6.)),1),in1);}
   float lip=smoothstep(b,-b,abs(D-edge)-DPR*(1.5+edge/M*5.));col=mix(col,INK[1],lip);}
  float gd=length(p-G.xy),v=abs(G.w);
@@ -102,7 +102,7 @@ vec3 ramp(float t,vec3 f,vec3 c,vec3 l){t=clamp(t,0.,1.);return t<.28?f*(t/.28):
 void main(){
  // la matière n'existe que là où quelqu'un a posé son regard
  float m=-9.;for(int i=0;i<8;i++)if(B[i].w>0.)m=max(m,B[i].w-length(V-B[i].xyz));m+=.05*sin(V.x*19.+V.y*7.)*sin(V.y*17.-V.z*11.);if(m<0.)discard;
- vec3 e=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.36,.86)*V*10.+.4*sin(V.zxy*5.);vec3 ei=floor(e),ef=abs(fract(e)-.5)*2.;float eh=fract(sin(dot(ei,vec3(12.99,78.23,37.72)))*43758.5),eg=(m-eh*.5)/.24;
+ vec3 e=mat3(.80,.36,-.48,-.48,.86,-.15,.36,.36,.86)*V*10.+.4*sin(V.zxy*5.);vec3 ei=floor(e),ef=abs(fract(e)-.5)*2.;float eh=fract(sin(dot(ei,vec3(12.99,78.23,37.72)))*43758.5),eg=(m-eh*.26)/.15;
  if(eg<1.05&&max(ef.x+ef.y*.45,max(ef.y+ef.z*.45,ef.z+ef.x*.45))>max(0.,eg)*1.5)discard;
  if(BW.z>0.){vec2 c=floor(gl_FragCoord.xy/(4.*DPR));float h=fract(sin(dot(c,vec2(12.99,78.23)))*43758.5),e=BW.z/.71*2.8-1.4-dot(W,BW.xy);if(h<smoothstep(-.1,.42,e))discard;}
  vec3 n=normalize(N);float v=dot(n,L)*.8+(A-.72)*1.1-.04;
@@ -113,15 +113,15 @@ void main(){
  // l'ombre : deux couleurs de même force, en chevrons, que l'oeil n'arrive pas à fixer
  float y=dot(gl_FragCoord.xy,vec2(-DIR.y,DIR.x))/(46.*DPR)+n.z*.8,zz=abs(fract(y)-.5)*2.,u=dot(gl_FragCoord.xy,DIR)/(15.*DPR)+dot(n.xy,vec2(1.9,1.5))+zz*(1.1+MUS.y*.35),ub=abs(fract(u)-.5)*2.,ua=min(.5,fwidth(u)*2.);
  float du2=smoothstep(.12,-.06,dot(n,L)*.8)*smoothstep(.62,.3,abs(n.z))*smoothstep(.3,.6,A)*smoothstep(-.02,.6,m)*.93,k=abs(fract(u*2.)-.5)*2.,ka=min(.5,fwidth(u)*4.),on=du2>.985?1.:du2<.02?0.:smoothstep(du2+ka,du2-ka,1.-k);
- float LU=smoothstep(.04,.8,texture(LM,vec2(gl_FragCoord.x,RR.y-gl_FragCoord.y)/RR).r);bool nt=NEG.r<.5;
- vec3 en=nt?ENC:vec3(.09,.07,.14),ng=NEG+(nt?MID*.03*LU*LU:vec3(0.)),c=ng;
+ float LU=max(smoothstep(.02,.30,texture(LM,vec2(gl_FragCoord.x,RR.y-gl_FragCoord.y)/RR).r),.45*smoothstep(.0,.6,m));bool nt=NEG.r<.5;
+ vec3 en=nt?ENC:vec3(.09,.07,.14),ng=NEG+(nt?ALT*.16*LU:vec3(0.)),c=ng;
  float vv=v*smoothstep(-.05,.5,m),yy=(RR.y-gl_FragCoord.y),ch=vv*.95+.10*sin(yy/RR.y*7.+n.x*1.5)+.05;
  float sc=(yy+n.x*16.*DPR+n.y*9.*DPR)/(3.6*DPR),bal=smoothstep(.1,.35,abs(fract(sc)-.5)*2.)*.42+.58;
- float vis=smoothstep(.24,.36,vv);vec3 e3=vec3(0.,AB*.10,0.);
+ float vis=smoothstep(.12,.26,vv);vec3 e3=vec3(0.,AB*.10,0.);
  vec3 chd=vec3(ramp(ch+AB*.12,ALT,MID,POS).r,ramp(ch,ALT,MID,POS).g,ramp(ch-AB*.12,ALT,MID,POS).b);
  // l'ombre : des fils qui suivent le relief
  float fi=(gl_FragCoord.x+n.y*34.*DPR+n.x*46.*DPR+(1.-A)*40.*DPR)/(9.*DPR),fa=min(.5,fwidth(fi)*1.3),fl=smoothstep(.80-fa,.80+fa,abs(fract(fi)-.5)*2.)*step(.3,fract(yy/(4.*DPR)))*smoothstep(.0,.5,m);
- c=mix(en,mix(ALT,MID,.35+.5*n.y),LU)*fl*.42*(1.-vis);
+ c=mix(en,mix(ALT,MID,.35+.5*n.y),LU)*fl*.8*(1.-vis);
  c+=mix(en*(.25+.9*ch),chd,LU)*vis*bal;
  float bord=smoothstep(.34,.10,abs(n.z))*smoothstep(.0,.35,m);c=mix(c,mix(en,mix(MID,POS,.55),LU),bord*.9);
  o=vec4(c,1.)*AL;
@@ -239,8 +239,8 @@ function*make(){
 function proj(){for(const p of cl.P){p.X=O[0]*p.x+O[1]*p.y+O[2]*p.z;p.Y=O[3]*p.x+O[4]*p.y+O[5]*p.z;p.Z=O[6]*p.x+O[7]*p.y+O[8]*p.z;p.f=-(O[6]*p.n[0]+O[7]*p.n[1]+O[8]*p.n[2]);const k=3.4/(3.4+p.Z);p.sx=w/2+p.X*k*R0;p.sy=h/2+p.Y*k*R0}}
 // poser le doigt : la matière prend corps à cet endroit, et la lumière vient de là
 function look(x,y,dt,still,demo){
- if(cl.n<20||blow&&blow.t<.85)return;if(!cur){proj();let b=null,m=1e9;for(const p of cl.P)if(p.f>0){const D=Math.hypot(p.sx-x,p.sy-y)+p.Z*30;if(D<m){m=D;b=p}}if(!b)return;cur=balls.find(q=>!q.out&&Math.hypot(q.x-b.x,q.y-b.y,q.z-b.z)<q.r*.55);if(!cur){cur={x:b.x,y:b.y,z:b.z,r:.1,demo};balls.push(cur);if(balls.length>8)balls.shift()}}
- cur.to=null;cur.r=Math.min(3,cur.r+dt*(.46+cur.r*.42));if(still>.12){let X=(x-w/2)/R0*1.25,Y=(y-h/2)/R0*1.25;const c0=Math.hypot(X,Y);if(c0<.75){if(c0<.05){X=-.5;Y=-.56}else{X*=.75/c0;Y*=.75/c0}}const l=Math.hypot(X,Y,.42);LG=[X/l,Y/l,-.42/l]}}
+ if(cl.n<20||blow&&blow.t<.85)return;if(!cur){proj();let b=null,m=1e9;for(const p of cl.P)if(p.f>0){const D=Math.hypot(p.sx-x,p.sy-y)+p.Z*30;if(D<m){m=D;b=p}}if(!b)return;cur=balls.find(q=>!q.out&&Math.hypot(q.x-b.x,q.y-b.y,q.z-b.z)<q.r*.55);if(!cur){cur={x:b.x,y:b.y,z:b.z,r:demo?.1:.26,demo};balls.push(cur);if(balls.length>8)balls.shift()}}
+ cur.to=null;cur.r=Math.min(3,cur.r+dt*(cur.r<.5&&!demo?1.3:.24+cur.r*.20));if(still>.12){let X=(x-w/2)/R0*1.25,Y=(y-h/2)/R0*1.25;const c0=Math.hypot(X,Y);if(c0<.75){if(c0<.05){X=-.5;Y=-.56}else{X*=.75/c0;Y*=.75/c0}}const l=Math.hypot(X,Y,.42);LG=[X/l,Y/l,-.42/l]}}
 function matter(dt,seen){drift(dt);ahead();if(blow){blow.t+=dt;if(blow.t>.85)balls=balls.filter(b=>!b.old);if(blow.t>3.6)blow=null}
  tk+=dt;while(tk>.1229){tk-=.1229;if(cl.n<cl.P.length){const k=Math.ceil(cl.P.length/40);for(let i=0;i<k&&cl.n<cl.P.length;i++)cl.P[cl.n++].b=0}}for(const p of cl.P)if(p.b>=0)p.b+=dt;
  for(let i=0;i<3;i++)LT[i]+=(LG[i]-LT[i])*Math.min(1,dt*4);
@@ -257,8 +257,8 @@ function drawMatter(){
   gl.uniform3fv(MU.POS,pos);gl.uniform3fv(MU.NEG,Wd[0]);gl.uniform3fv(MU.MUS,mus);gl.uniform1i(MU.LM,0);gl.uniform1f(MU.AB,ab);gl.uniform3f(MU.ENC,1,.953,.855);gl.uniform2f(MU.RR,cv.width,cv.height);gl.uniform3fv(MU.MID,duo[0]);gl.uniform3fv(MU.ALT,duo[1]);gl.uniform2f(MU.DIR,Math.cos(cl.dir),Math.sin(cl.dir));const B=new Float32Array(32);balls.forEach((b,i)=>B.set([b.x,b.y,b.z,b.r],i*4));gl.uniform4fv(MU.B,B);
   gl.drawElements(gl.TRIANGLES,mesh,gl.UNSIGNED_INT,0);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.useProgram(gp)}
  const g=g2;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);proj();if(al<=0)return;{const e=day?'#171224':'#fff3da',c=lum(w/2,h/2)>.5;drawDust(g,c?[css(pos),css((duo||Wd.slice(1))[0]),css((duo||Wd.slice(1))[1])]:[e,e,e],z,al)};}
-function pointsDevant(){const Wd=cl.W,day=Wd[0][0]>.5,z=Math.exp(prog*prog*2.6),al=1-Math.max(0,prog-.5)/.45;if(al<=0)return;const g=g2;g.setTransform(d,0,0,d,0,0);const enc=day?'#171224':'#fff3da';g.globalAlpha=al;for(const tour of[0,1]){g.fillStyle=enc;g.beginPath();const L=new Path2D;
- for(const p of cl.P){if((lum(p.sx,p.sy)>.42?1:0)!=tour)continue;const a=blow?blow.t-p.dl:-1;if(p.b<0||p.f<-.05&&!(a>0&&a<1.4))continue;let c=0;if(a<=0)for(const b of balls)c=Math.max(c,b.r-Math.hypot(p.x-b.x,p.y-b.y,p.z-b.z));if(c>.3)continue;const q=Math.min(1,p.b/.12),k=(1.9+1.2*(1-p.Z))*p.r*(1+Math.max(0,mus[2])*.16)*(w<600?.72:1)*(q+Math.max(0,1-p.b/.5)*1.1)*Math.sqrt(z)*.8,vb1=(an?mus[1]*1.1+mus[2]*.9:0)*(1-souf)+souf*3.2*p.r,x=fx+(p.sx-fx)*z+Math.sin(tm*31+p.x*40)*vb1,y=fy+(p.sy-fy)*z+Math.cos(tm*27+p.y*40)*vb1;if(a>0){const u=Math.max(0,Math.min(1,(a-.75)/1.7)),m=(1-Math.exp(-a*3.6))*(1-u*u*(3-2*u));for(let i=0;i<3;i++){const q=i?k*Math.max(0,1-a/1.25)*.85:k*(p.f<-.05?Math.max(0,1-a/1.4):1);if(q<.15)continue;const X=x+p.D[i][0]*m,Y=y+p.D[i][1]*m;g.moveTo(X+q,Y);g.arc(X,Y,q,0,6.29)}continue}L.moveTo(x+k*2.3,y);L.arc(x,y,k*2.3,0,6.29);const K2=k*1.4*(1+niv*.25);g.moveTo(x+K2,y);g.arc(x,y,K2,0,6.29)}const cf=g.fillStyle;g.fillStyle='rgba(6,4,10,.72)';g.fill(L);g.fillStyle=cf;g.fill()}g.globalAlpha=1}
+function pointsDevant(){const Wd=cl.W,day=Wd[0][0]>.5,z=Math.exp(prog*prog*2.6),al=1-Math.max(0,prog-.5)/.45;if(al<=0)return;const g=g2;g.setTransform(d,0,0,d,0,0);const enc=day?'#171224':'#fff3da';g.globalAlpha=al;for(const tour of[0,1]){g.fillStyle=enc;g.beginPath();const L=new Path2D,C=new Path2D,rt=Math.min(w,h)*.21;
+ for(const p of cl.P){if((lum(p.sx,p.sy)>.42?1:0)!=tour)continue;const a=blow?blow.t-p.dl:-1;if(p.b<0||p.f<-.05&&!(a>0&&a<1.4))continue;let c=0;if(a<=0)for(const b of balls)c=Math.max(c,b.r-Math.hypot(p.x-b.x,p.y-b.y,p.z-b.z));if(c>.3)continue;const q=Math.min(1,p.b/.12),k=(1.9+1.2*(1-p.Z))*p.r*(1+Math.max(0,mus[2])*.16)*(w<600?.72:1)*(q+Math.max(0,1-p.b/.5)*1.1)*Math.sqrt(z)*.8,vb1=(an?mus[1]*1.1+mus[2]*.9:0)*(1-souf)+souf*3.2*p.r,x=fx+(p.sx-fx)*z+Math.sin(tm*31+p.x*40)*vb1,y=fy+(p.sy-fy)*z+Math.cos(tm*27+p.y*40)*vb1;if(a>0){const u=Math.max(0,Math.min(1,(a-.75)/1.7)),m=(1-Math.exp(-a*3.6))*(1-u*u*(3-2*u));for(let i=0;i<3;i++){const q=i?k*Math.max(0,1-a/1.25)*.85:k*(p.f<-.05?Math.max(0,1-a/1.4):1);if(q<.15)continue;const X=x+p.D[i][0]*m,Y=y+p.D[i][1]*m;g.moveTo(X+q,Y);g.arc(X,Y,q,0,6.29)}continue}const qx=x-tx,qy=y-ty,ql=Math.hypot(qx,qy)||1,u=Math.max(0,Math.min(1.2,tz))*Math.exp(-ql*ql/rt/rt),X=x+qx/ql*u*rt*.22,Y=y+qy/ql*u*rt*.22,K2=k*1.4*(1+niv*.25)*(1+u*1.5),K3=K2+k*.9,c0=u>.16?C:g;L.moveTo(X+K3,Y);L.arc(X,Y,K3,0,6.29);c0.moveTo(X+K2,Y);c0.arc(X,Y,K2,0,6.29)}const cf=g.fillStyle;g.fillStyle='rgba(6,4,10,.72)';g.fill(L);g.fillStyle=cf;g.fill();g.fillStyle=css((sty<0?Wd:W[sty]).pos);g.fill(C)}g.globalAlpha=1}
 
 const far=()=>Math.hypot(Math.max(fx,w-fx),Math.max(fy,h-fy))*1.32,rad=()=>prog<=0?0:Math.min(w,h)*.05*Math.min(1,prog*30)+far()*(Math.exp(3.1*prog)-1)/(Math.exp(3.1)-1);
 function step(dt){
@@ -268,7 +268,7 @@ function step(dt){
  if(p){idle=0;gt=0;ghost[3]=0;const mx=p.x-p.lx,my=p.y-p.ly;p.lx=p.x;p.ly=p.y;p.age+=dt;p.far+=Math.hypot(mx,my);
   // glisser : on tourne autour. S'arrêter : on regarde, et ça se relie d'ici. Rester encore : on entre.
   if(Math.hypot(p.x-p.ax,p.y-p.ay)>(p.still>.25?16:8)){p.ax=p.x;p.ay=p.y;p.still=0}else p.still+=dt;
-  if(p.still<.12&&prog<.02){turn(mx,my);grab(p.x,p.y,mx,my);if(p.age>.18&&prog<=0&&Math.hypot(vx,vy)<Math.min(w,h)*.9){const b=balls.filter(b=>!b.old&&!b.out).pop();if(b){b.to=null;b.r=Math.min(3,b.r+dt*(.55+b.r*.5))}else look(p.x,p.y,dt,0)}vx+=(mx/dt-vx)*Math.min(1,dt*14);vy+=(my/dt-vy)*Math.min(1,dt*14)}else{vx=vy=0;if(prog<.05)look(p.x,p.y,dt,p.still)}
+  if(p.still<.12&&p.far>9&&prog<.02){turn(mx,my);grab(p.x,p.y,mx,my);if(p.age>.18&&prog<=0&&Math.hypot(vx,vy)<Math.min(w,h)*.9){const b=balls.filter(b=>!b.old&&!b.out).pop();if(b){b.to=null;b.r=Math.min(3,b.r+dt*(.55+b.r*.5))}else look(p.x,p.y,dt,0)}vx+=(mx/dt-vx)*Math.min(1,dt*14);vy+=(my/dt-vy)*Math.min(1,dt*14)}else{vx=vy=0;if(prog<.05)look(p.x,p.y,dt,p.still)}
   dive=p.still>1.8&&!p.done;if(dive&&prog<=.001){fx=p.x;fy=p.y}}
  else{const k=Math.exp(-dt*5.5);if(Math.hypot(vx,vy)>6){turn(vx*dt,vy*dt);grab(tx,ty,vx*dt,vy*dt);vx*=k;vy*=k}else vx=vy=0;idle+=dt;
   // l'invitation : le point fait tourner, s'arrête, ça se relie, il s'en va
@@ -307,7 +307,7 @@ function glitch(){cassette();traine();if(gli<.06||calm)return;const g=g2,W=cv.wi
  g.globalCompositeOperation='source-over'}
 let kv=0,kt=0,ab=0,duo=null,pal=0,wr=0,wx=0,wy=0,coups=0,sty=-1;
 function beat(dt){kt+=dt;if(an&&souf<.2&&hit&&kt>.35&&prog<=.02){kt=0;kv=(calm?.2:2.3)*hit;ripple(cx,cy,2.1*hit);ab=Math.max(ab,hit*(calm?.25:1));gli=Math.max(gli,hit*(coups%4==3?1:.55));if(++coups%8==0&&!wr){pal=(pal+1)%7;if(pal==idx%8)pal=(pal+1)%7;wr=1;wx=cx;wy=cy}}ab*=Math.exp(-dt*4.2);gli*=Math.exp(-dt*5);gn+=dt;if(gn>.055){gn=0;gs=(gs+1)%997}if(an)ab=Math.max(ab,mus[2]*(calm?.08:.32));if(wr){wr+=dt*Math.min(w,h)*.95;if(wr>Math.hypot(w,h)){duo=[W[pal][1],W[pal][2]];sty=pal;wr=0}}spin+=mus[1]*mus[1]*dt*(calm?.05:.5);trav+=kv*dt;kv*=Math.exp(-dt*6.5)}
-function ground(dt){beat(dt);const p=ptr.values().next().value;if(p){if(tz<.05){tx=p.x;ty=p.y}tx+=(p.x-tx)*Math.min(1,dt*16);ty+=(p.y-ty)*Math.min(1,dt*16)}tz+=((p?1-Math.min(1,prog*6):0)-tz)*Math.min(1,dt*(p?4:1.1));tr+=((p?4.2:9)-tr)*Math.min(1,dt*(p?.9:.6));if(tz<.02)tr=16;
+function ground(dt){beat(dt);const p=ptr.values().next().value;if(p){if(tz<.05||p.age<.03){tx=p.x;ty=p.y}tx+=(p.x-tx)*Math.min(1,dt*16);ty+=(p.y-ty)*Math.min(1,dt*16)}tz+=((p?1-Math.min(1,prog*6):0)-tz)*Math.min(1,dt*(p?11:1.6));tr+=((p?4.2:9)-tr)*Math.min(1,dt*(p?.9:.6));if(tz<.02)tr=16;
  for(let i=waves.length;i--;){waves[i].t+=dt;if(waves[i].t>1.7)waves.splice(i,1)}}
 // l'aube : chaque passage du doigt laisse un peu de jour, qui reste
 const AW=64,AH=64,aube=new Float32Array(AW*AH),aubeB=new Uint8Array(AW*AH);let aubeT=null,aubeD=true;
