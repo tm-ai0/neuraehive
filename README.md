@@ -9,6 +9,7 @@ Le dépôt est le site [nh.thomasmaury.fr](https://nh.thomasmaury.fr) lui-même 
 
 | Projet | État | En ligne | Dossier |
 |---|---|---|---|
+| Pavage | Live | [ouvrir](https://tm-ai0.github.io/neuraehive/pavage/) | [pavage/](pavage/) |
 | Post tenebras lux | Live | [ouvrir](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
 | Post tenebras lux, club study (étude non officielle) | Test | [ouvrir](https://tm-ai0.github.io/neuraehive/post-tenebras-lux-club/) | [post-tenebras-lux-club/](post-tenebras-lux-club/) |
 | Cineræ | Live | [ouvrir](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
@@ -23,6 +24,8 @@ Le dépôt est le site [nh.thomasmaury.fr](https://nh.thomasmaury.fr) lui-même 
 | Prototypes isolés | Experiment | pas en ligne | [experiments/](experiments/) |
 | Axone | Archived | plus en ligne | [archive/axone/](archive/axone/) |
 | Drawing machines | Live | [télécharger la dernière version](https://github.com/tm-ai0/aethereact-drawing-machines/releases/latest) | [dépôt à part](https://github.com/tm-ai0/aethereact-drawing-machines) |
+
+Pavage est une page de dessin tactile : on pose des groupes de points qui s'emboîtent, et c'est la personne qui regarde qui y projette une image.
 
 Post tenebras lux est une œuvre tactile sur la paréidolie : on éclaire une forme avec le doigt, et c'est le regard qui décide de ce qu'elle est. Attention, elle affiche des motifs très contrastés en mouvement, qui peuvent gêner les personnes photosensibles ou épileptiques.
 
@@ -53,6 +56,7 @@ The repository is the [nh.thomasmaury.fr](https://nh.thomasmaury.fr) site itself
 
 | Project | Status | Online | Folder |
 |---|---|---|---|
+| Pavage | Live | [open](https://tm-ai0.github.io/neuraehive/pavage/) | [pavage/](pavage/) |
 | Post tenebras lux | Live | [open](https://tm-ai0.github.io/neuraehive/post-tenebras-lux/) | [post-tenebras-lux/](post-tenebras-lux/) |
 | Post tenebras lux, club study (unofficial) | Test | [open](https://tm-ai0.github.io/neuraehive/post-tenebras-lux-club/) | [post-tenebras-lux-club/](post-tenebras-lux-club/) |
 | Cineræ | Live | [open](https://nh.thomasmaury.fr/cinerae/) | [cinerae/](cinerae/) |
@@ -67,6 +71,8 @@ The repository is the [nh.thomasmaury.fr](https://nh.thomasmaury.fr) site itself
 | Standalone prototypes | Experiment | not online | [experiments/](experiments/) |
 | Axone | Archived | no longer online | [archive/axone/](archive/axone/) |
 | Drawing machines | Live | [download the latest release](https://github.com/tm-ai0/aethereact-drawing-machines/releases/latest) | [separate repository](https://github.com/tm-ai0/aethereact-drawing-machines) |
+
+Pavage is a touch drawing page: you lay down groups of dots that fit together, and whoever looks at them projects an image onto them.
 
 Post tenebras lux is a touch piece about pareidolia: you light a form with your finger, and your own eyes decide what it is. Warning: it shows high-contrast moving patterns that may affect photosensitive or epileptic viewers.
 
