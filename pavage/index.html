@@ -28,10 +28,13 @@ button:disabled{opacity:.25}
 #past button:disabled{opacity:1}
 #past button:disabled svg{opacity:.25}
 #past svg{width:36px;height:36px}
+#me{position:absolute;top:max(6px,env(safe-area-inset-top));left:6px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:inherit;background:var(--paper);touch-action:manipulation}
+#me svg{width:30px;height:30px}
+#me:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
 nav{position:relative;z-index:1}
 #formats{position:absolute;bottom:calc(100% - 4px);display:flex;gap:10px;transform:translateX(-50%)}
 #formats button{flex:none;width:60px;height:60px;border:2px solid var(--ink);border-radius:50%;background:var(--paper);font:700 15px/1 system-ui,sans-serif;letter-spacing:.03em}
-@media (prefers-reduced-motion:no-preference){#formats button{animation:split .2s cubic-bezier(.2,.8,.3,1) backwards}#as-svg{--from:35px}#as-png{--from:-35px}}
+@media (prefers-reduced-motion:no-preference){#formats button{animation:split .2s cubic-bezier(.2,.8,.3,1) backwards}#as-svg{--from:70px}#as-png{--from:0px}#as-link{--from:-70px}}
 @keyframes split{from{transform:translate(var(--from),52px) scale(.45);opacity:0}}
 #relief{flex:none;display:flex;justify-content:center;gap:min(28px,4vw);border-top:2px solid var(--ink);padding:6px 0}
 body:not(.solid) [data-in='3d']{display:none!important}
@@ -42,7 +45,7 @@ svg{width:min(44px,7.200vw);height:44px;overflow:visible;pointer-events:none}
 </style>
 </head>
 <body>
-<main><canvas id="sheet" aria-label="Feuille de dessin"></canvas><canvas id="air" aria-hidden="true"></canvas><div id="past" role="group" aria-label="Historique"><button id="undo" aria-label="Annuler"><svg class="line" viewBox="0 0 44 44"><path d="M15 9 6 18l9 9M7 18h19a10 10 0 0 1 0 20H16"/></svg></button><button id="redo" aria-label="Rétablir"><svg class="line" viewBox="0 0 44 44"><path d="M29 9l9 9-9 9M37 18H18a10 10 0 0 0 0 20h10"/></svg></button></div></main>
+<main><canvas id="sheet" aria-label="Feuille de dessin"></canvas><canvas id="air" aria-hidden="true"></canvas><a id="me" href="https://linktr.ee/thomasmaury" target="_blank" rel="noopener" aria-label="Thomas Maury, tous ses liens"><svg class="line" viewBox="0 0 44 44"><circle cx="22" cy="14" r="8.500"/><path d="M6 39c1-9 7-13 16-13s15 4 16 13"/></svg></a><div id="past" role="group" aria-label="Historique"><button id="undo" aria-label="Annuler"><svg class="line" viewBox="0 0 44 44"><path d="M15 9 6 18l9 9M7 18h19a10 10 0 0 1 0 20H16"/></svg></button><button id="redo" aria-label="Rétablir"><svg class="line" viewBox="0 0 44 44"><path d="M29 9l9 9-9 9M37 18H18a10 10 0 0 0 0 20h10"/></svg></button></div></main>
 <p id="note" role="status"></p>
 <div id="relief" role="group" aria-label="Relief" data-in="3d">
     <button id="auto" aria-label="La couleur donne la hauteur"><svg viewBox="0 0 44 44"><g fill="#1c4fc0"><circle cx="8" cy="37" r="5"/></g><g fill="#f0a91c"><circle cx="22" cy="37" r="5"/><circle cx="22" cy="24" r="5"/></g><g fill="#dd3825"><circle cx="36" cy="37" r="5"/><circle cx="36" cy="24" r="5"/><circle cx="36" cy="11" r="5"/></g></svg></button>
@@ -62,7 +65,7 @@ svg{width:min(44px,7.200vw);height:44px;overflow:visible;pointer-events:none}
     <button id="export" hidden aria-label="Enregistrer le dessin" aria-expanded="false"><svg class="line" viewBox="0 0 44 44"><path d="M22 5v22M13 19l9 9 9-9M7 30v8h30v-8"/></svg></button>
     <button id="clear" aria-label="Tout effacer"><svg class="line" viewBox="0 0 44 44"><path d="M7 12h30M17 12V7h10v5M11 12l2 26h18l2-26M18.500 19v12M25.500 19v12"/></svg></button>
   </div>
-  <div id="formats" role="group" aria-label="Format du fichier" hidden><button id="as-svg" data-f="svg" aria-label="SVG, vectoriel">SVG</button><button id="as-png" data-f="png" aria-label="PNG, bitmap">PNG</button></div>
+  <div id="formats" role="group" aria-label="Format du fichier" hidden><button id="as-svg" data-f="svg" aria-label="SVG, vectoriel">SVG</button><button id="as-png" data-f="png" aria-label="PNG, bitmap">PNG</button><button id="as-link" data-f="link" aria-label="Partager un lien vers ce dessin" aria-live="polite">Lien</button></div>
 </nav>
 <script>
 {
@@ -921,6 +924,7 @@ press('undo', () => {
   if (solid && pulls.length && (log[log.length - 1] === 'p' || !strokes.length)) { log.splice(log.lastIndexOf('p'), 1); return unpull(); }
   const last = log.lastIndexOf('s'); if (last >= 0) log.splice(last, 1);
   const gone = strokes.pop(), back = [gone];
+  if (gone && gone.was) wear(gone.was);
   if (gone && gone.seed && strokes[strokes.length - 1] === 'clear') { back.unshift(strokes.pop()); log.pop(); }   // rend le dessin d'avant la corbeille
   if (gone) undone.push({back});
   untouched = false; rebuild(); save(); refresh();
@@ -931,7 +935,7 @@ press('redo', () => {
   if (u.pull) {
     log.push('p'); pulls.push(u.pull); for (const [k, h] of u.after) heights.set(k, h);
     if (solid) survey();
-  } else { for (const s of u.back) { strokes.push(s); log.push('s'); } untouched = false; rebuild(); }
+  } else { for (const s of u.back) { strokes.push(s); log.push('s'); if (s.now) wear(s.now); } untouched = false; rebuild(); }
   save(); refresh();
 });
 press('clear', () => {                               // nouvelle feuille : des graines, puis vraiment vide, puis d'autres graines
@@ -981,13 +985,14 @@ function vector() {
   press('export', () => {                            // l'icône se dédouble juste au-dessus d'elle
     opened = performance.now();
     const box = $('formats'), b = $('export').getBoundingClientRect();
-    box.hidden = !box.hidden; box.style.left = Math.max(74, Math.min(innerWidth - 74, b.left + b.width/2)) + 'px'; refresh();
+    box.hidden = !box.hidden; box.style.left = Math.max(108, Math.min(innerWidth - 108, b.left + b.width/2)) + 'px'; refresh();
   });
   sheet.addEventListener('pointerdown', () => { if (!$('formats').hidden) { $('formats').hidden = true; refresh(); } });
   for (const b of $('formats').children) b.addEventListener('click', async () => {   // un vrai clic : c'est lui qui autorise l'enregistrement
     if (performance.now() - opened < 300) return;    // les bulles sortent sous le doigt : ce toucher-là ne choisit rien
     const type = b.dataset.f;
     if (!solid) flush();
+    if (type === 'link') return share(b);
     $('formats').hidden = true; refresh();
     if (!verts.size) return;
     try {
@@ -1002,6 +1007,95 @@ function vector() {
   });
 })();
 
+// ---------- Un lien qui contient le dessin ----------
+// Rien ne part sur un serveur : les points sont écrits dans l'adresse elle-même, après le #.
+const HOME = 'https://tm-ai0.github.io/neuraehive/pavage/', SIZES = [3, 4, 6], DOTS = [1, 3, 4, 6];
+function contents() {                                // l'état final, sans l'historique : groupes dans l'ordre, puis points seuls
+  const first = new Map(), groups = [], fixes = [], alone = [];
+  for (const t of tiles.values()) { groups.push([t.n, ...t.pts[0], t.dirs[0]]); for (const id of t.keys) if (!first.has(id)) first.set(id, t.n); }
+  for (const v of verts.values()) if (!first.has(v.id)) alone.push([1, ...v.p, v.n]); else if (first.get(v.id) !== v.n) fixes.push([1, ...v.p, v.n]);
+  return [...fixes, ...groups, ...alone];
+}
+function pack() {
+  const out = [1, mode, byHand ? 1 : 0], num = v => { v = v < 0 ? -2*v - 1 : 2*v; while (v > 127) { out.push(v & 127 | 128); v >>>= 7; } out.push(v); };
+  const list = contents(), high = byHand ? [...heights].filter(([, h]) => h > 1).map(([k, h]) => [...k.split(',').map(Number), h]) : [];
+  num(list.length); num(high.length);
+  for (const [n, , , , , k] of list) out.push(n === 1 ? 36 + DOTS.indexOf(k) : SIZES.indexOf(n)*12 + k);
+  for (let q = 1; q < 5; q++) { let was = 0; for (const g of list) { num(g[q] - was); was = g[q]; } }
+  for (let q = 0; q < 3; q++) { let was = 0; for (const g of high) { num(g[q] - was); was = g[q]; } }
+  return new Uint8Array(out);
+}
+function unpack(data) {
+  let at = 3;
+  const byte = () => { if (at >= data.length) throw new Error('lien coupé'); return data[at++]; };
+  const num = () => { let v = 0, s = 0, b; do { b = byte(); v += (b & 127)*2**s; s += 7; } while (b > 127 && s < 35); return v & 1 ? -(v + 1)/2 : v/2; };
+  if (data[0] !== 1) throw new Error('lien inconnu');
+  const count = num(), tall = num();
+  if (!(count > 0 && count <= 60000 && tall >= 0 && tall <= 60000)) throw new Error('lien abîmé');
+  const list = Array.from({length: count}, () => { const b = byte(); if (b > 39) throw new Error('lien abîmé'); return b > 35 ? [1, 0, 0, 0, 0, DOTS[b - 36]] : [SIZES[Math.floor(b/12)], 0, 0, 0, 0, b % 12]; });
+  const fill = (rows, from, to) => { for (let q = from; q < to; q++) { let was = 0; for (const g of rows) { was += num(); if (Math.abs(was) > 9999) throw new Error('lien abîmé'); g[q] = was; } } };
+  const high = Array.from({length: tall}, () => [0, 0, 0]);
+  fill(list, 1, 5); fill(high, 0, 3);
+  const seen = new Set(), unique = list.filter(g => { const k = g.join(); return !seen.has(k) && seen.add(k); });
+  return {list: unique, mode: [0, 3, 4, 5].includes(data[1]) ? data[1] : 0, byHand: data[2] === 1, heights: high.map(([i, j, h]) => [i + ',' + j, Math.max(1, Math.min(TALL, h))])};
+}
+const through = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
+async function link() {
+  let data = pack(), sign = '0';
+  try { data = await through(data, new CompressionStream('deflate-raw')); sign = '1'; } catch {}
+  let text = ''; for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
+  const here = !window.claude && window.parent === window && location.protocol.startsWith('http') ? location.origin + location.pathname : HOME;
+  return here + '#d=' + sign + btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function share(b) {
+  const done = () => { $('formats').hidden = true; b.textContent = 'Lien'; refresh(); };
+  const say = (text, ms) => { $('note').textContent = text; setTimeout(() => { $('note').textContent = ''; }, ms); };
+  if (!verts.size) return done();
+  const url = await link();
+  const sheetOk = navigator.share && matchMedia('(pointer:coarse)').matches && !(document.featurePolicy?.features().includes('web-share') && !document.featurePolicy.allowsFeature('web-share'));
+  if (sheetOk) try { await navigator.share({title: 'Pavage', url}); return done(); } catch (e) { if (e && e.name === 'AbortError') return done(); }
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {
+    const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;user-select:text;-webkit-user-select:text'; document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch {} t.remove();
+  }
+  if (!ok) { done(); return say("Le lien n'a pas pu être copié ici. Ouvre Pavage dans ton navigateur pour le partager.", 7000); }
+  b.textContent = 'Copié'; setTimeout(done, 1500);
+}
+function wear(look) { mode = look.mode; byHand = look.byHand; heights = new Map(look.heights); pulls = []; log = log.filter(l => l === 's'); }
+// Ouvre le dessin reçu sur une feuille neuve ; celui de la personne reste dessous, « annuler » le rend
+async function receive() {
+  const code = /^#d=([01])([\w-]+)$/.exec(location.hash);
+  if (!code) return;
+  const before = {strokes, mode, byHand, heights: [...heights]};
+  try {
+    let data = Uint8Array.from(atob(code[2].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (code[1] === '1') data = await through(data, new DecompressionStream('deflate-raw'));
+    const got = unpack(data), now = {mode: got.mode, byHand: got.byHand, heights: got.heights};
+    if (solid) setSolid(false);
+    flush();
+    const last = strokes[strokes.length - 1];
+    if (!(last && last.now && JSON.stringify(last.g) === JSON.stringify(got.list))) {
+      before.strokes = [...strokes];
+      const was = {mode, byHand, heights: [...heights]};
+      if (verts.size) strokes.push('clear');
+      const gift = {g: got.list, o: [0, 0], seed: true, was, now}; strokes.push(gift);
+      undone = []; untouched = false; wear(now); rebuild();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const v of verts.values()) { x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      origin = gift.o = [-(x0 + x1)/2, -(y0 + y1)/2];
+      save();
+    }
+    straight(); fit();
+  } catch {
+    strokes = before.strokes; mode = before.mode; byHand = before.byHand; heights = new Map(before.heights); rebuild(); changed = settle = false;
+    $('note').textContent = "Ce lien est abîmé ou coupé, le dessin ne peut pas s'ouvrir."; setTimeout(() => { $('note').textContent = ''; }, 7000);
+  }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  refresh();
+}
+addEventListener('hashchange', receive);
+
 // ---------- Garder le dessin si la page se recharge ----------
 function save() {
   // le premier geste d'une feuille retient où elle était posée
@@ -1013,12 +1107,12 @@ try { const s = JSON.parse(localStorage.getItem('pavage')); if (s && Array.isArr
 
 // ---------- Graines : jamais de page blanche ----------
 // Six petits groupes qui ne représentent rien ; ils ne sont gardés que si la personne dessine
-let waiting = true, untouched = false;               // semer dès que la feuille a sa taille ; graines encore intactes
+let waiting = true, untouched = false, opening = location.hash.startsWith('#d=');               // semer dès que la feuille a sa taille ; graines encore intactes
 function sow() {
   const any = (a, b) => a + Math.random()*(b - a), spots = [], kept = size;
   for (let tries = 0, gap = Math.min(W, H)*.3; spots.length < 6 && tries < 900; tries++) {
     const p = [any(W*.14, W*.86), any(H*.12, H*.88)];
-    if (p[0] > W - 170 && p[1] < 130) continue;
+    if (p[1] < 130 && (p[0] > W - 170 || p[0] < 110)) continue;
     if (spots.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > gap)) spots.push(p); else gap *= .997;
   }
   spots.sort((p, q) => Math.hypot(p[0] - W/2, p[1] - H/2) - Math.hypot(q[0] - W/2, q[1] - H/2));   // la première graine, la plus au centre, sert de guide
@@ -1044,13 +1138,14 @@ function sow() {
   return [...lead, ready];
 }
 function welcome() {
-  if (!waiting || W < 120 || H < 120) return;
+  if (!waiting || opening || W < 120 || H < 120) return;
   waiting = false;
   if (!verts.size) { guide = lure(...sow()); refresh(); }
 }
 
 new ResizeObserver(() => { fit(); welcome(); }).observe(sheet);
 fit(); welcome(); refresh();
+if (opening) receive().finally(() => { opening = false; welcome(); });
 (function frame(now) {
   if (solid) { if (queue.length || stroke) work(); drawSolid(); }
   else { if (queue.length || stroke) work(); draw(performance.now()); }
