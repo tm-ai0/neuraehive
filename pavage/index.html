@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<!-- Pavage. Copyright 2027 Thomas Maury (https://thomasmaury.fr). PolyForm Noncommercial License 1.0.0 -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pavage</title>
+<meta name="claude:search" content="Page de dessin tactile plein écran : on glisse le doigt et des groupes de 3, 4 ou 6 points se posent et s'emboîtent comme un carrelage, à l'encre sur papier crème. Boutons pour la taille du groupe, la couleur, une gomme pour effacer une zone, annuler, rétablir et tout effacer ; deux doigts pour zoomer et déplacer. Un bouton cube met le dessin en volume isométrique, qui tourne par quarts de tour ; la hauteur vient de la couleur ou se tire au doigt. Dot tiling drawing toy, triangles, squares, hexagons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+:root{color-scheme:light;--paper:#f0e7d5;--ink:#17140f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+body{display:flex;flex-direction:column;height:100dvh}
+main{flex:1;min-height:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#air{pointer-events:none}
+#note{margin:0;padding:0 16px;text-align:center;font:17px/1.4 system-ui,sans-serif}
+#note:not(:empty){padding-block:10px;border-top:2px solid var(--ink)}
+nav{flex:none;display:flex;justify-content:center;padding:6px min(8px,1vw);border-top:2px solid var(--ink)}
+nav div{display:contents}
+nav button{flex:1 1 0;min-width:0;max-width:88px}
+button{width:min(72px,8.600vw);height:64px;padding:0;border:0;background:none;color:inherit;display:grid;place-items:center;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
+button:disabled{opacity:.25}
+[hidden]{display:none!important}
+#past{position:absolute;top:max(6px,env(safe-area-inset-top));right:6px;display:flex}
+#past button{width:56px;height:56px;border-radius:50%;background:var(--paper)}
+#past button:disabled{opacity:1}
+#past button:disabled svg{opacity:.25}
+#past svg{width:36px;height:36px}
+nav{position:relative;z-index:1}
+#formats{position:absolute;bottom:calc(100% - 4px);display:flex;gap:10px;transform:translateX(-50%)}
+#formats button{flex:none;width:60px;height:60px;border:2px solid var(--ink);border-radius:50%;background:var(--paper);font:700 15px/1 system-ui,sans-serif;letter-spacing:.03em}
+@media (prefers-reduced-motion:no-preference){#formats button{animation:split .2s cubic-bezier(.2,.8,.3,1) backwards}#as-svg{--from:35px}#as-png{--from:-35px}}
+@keyframes split{from{transform:translate(var(--from),52px) scale(.45);opacity:0}}
+#relief{flex:none;display:flex;justify-content:center;gap:min(28px,4vw);border-top:2px solid var(--ink);padding:6px 0}
+body:not(.solid) [data-in='3d']{display:none!important}
+#auto[aria-pressed=false],#dome[aria-pressed=false]{opacity:.28}
+#cube[aria-pressed=true] path{fill:var(--ink);stroke:var(--paper);stroke-width:2}
+svg{width:min(44px,7.200vw);height:44px;overflow:visible;pointer-events:none}
+.line{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main><canvas id="sheet" aria-label="Feuille de dessin"></canvas><canvas id="air" aria-hidden="true"></canvas><div id="past" role="group" aria-label="Historique"><button id="undo" aria-label="Annuler"><svg class="line" viewBox="0 0 44 44"><path d="M15 9 6 18l9 9M7 18h19a10 10 0 0 1 0 20H16"/></svg></button><button id="redo" aria-label="Rétablir"><svg class="line" viewBox="0 0 44 44"><path d="M29 9l9 9-9 9M37 18H18a10 10 0 0 0 0 20h10"/></svg></button></div></main>
+<p id="note" role="status"></p>
+<div id="relief" role="group" aria-label="Relief" data-in="3d">
+    <button id="auto" aria-label="La couleur donne la hauteur"><svg viewBox="0 0 44 44"><g fill="#1c4fc0"><circle cx="8" cy="37" r="5"/></g><g fill="#f0a91c"><circle cx="22" cy="37" r="5"/><circle cx="22" cy="24" r="5"/></g><g fill="#dd3825"><circle cx="36" cy="37" r="5"/><circle cx="36" cy="24" r="5"/><circle cx="36" cy="11" r="5"/></g></svg></button>
+    <button id="dome" aria-label="Soulever avec le doigt"><svg class="line" viewBox="0 0 44 44"><path d="M5 39c5 0 7-17 17-17s12 17 17 17M22 14V3M16 9l6-6 6 6"/></svg></button>
+    <button id="turn" aria-label="Tourner d'un cran"><svg class="line" viewBox="0 0 44 44"><path d="M5 22c0-6 8-10 17-10s17 4 17 10-8 10-17 10M29 25l-7 7 7 7"/></svg></button>
+</div>
+<nav>
+  <div role="group" aria-label="Outil">
+    <button id="g1" data-n="1" aria-label="Un seul point"></button>
+    <button id="g3" data-n="3" aria-label="Groupes de 3"></button>
+    <button id="g4" data-n="4" aria-label="Groupes de 4"></button>
+    <button id="g6" data-n="6" aria-label="Groupes de 6"></button>
+    <button id="rub" aria-label="Gomme"><svg class="line" viewBox="0 0 44 44"><path id="rubber" d="M17 36 6 25 25 6l13 13-17 17z"/><path d="M13 36h25"/></svg></button>
+  </div>
+  <div><button id="color"></button><button id="cube" aria-label="Voir en volume"><svg class="line" viewBox="0 0 44 44"><path d="M22 4 38 13v18L22 40 6 31V13zM6 13l16 9 16-9M22 22v18"/></svg></button></div>
+  <div>
+    <button id="export" hidden aria-label="Enregistrer le dessin" aria-expanded="false"><svg class="line" viewBox="0 0 44 44"><path d="M22 5v22M13 19l9 9 9-9M7 30v8h30v-8"/></svg></button>
+    <button id="clear" aria-label="Tout effacer"><svg class="line" viewBox="0 0 44 44"><path d="M7 12h30M17 12V7h10v5M11 12l2 26h18l2-26M18.500 19v12M25.500 19v12"/></svg></button>
+  </div>
+  <div id="formats" role="group" aria-label="Format du fichier" hidden><button id="as-svg" data-f="svg" aria-label="SVG, vectoriel">SVG</button><button id="as-png" data-f="png" aria-label="PNG, bitmap">PNG</button></div>
+</nav>
+<script>
+{
+// ---------- Géométrie exacte ----------
+// Un point = 4 entiers (a,b,c,d) : a + b·z + c·z² + d·z³, z = rotation de 30°.
+// Deux chemins qui mènent au même point donnent exactement les mêmes entiers.
+const S3 = Math.sqrt(3) / 2;
+const DIR = [[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],[-1,0,1,0],[0,-1,0,1]];
+for (let i = 0; i < 6; i++) DIR.push(DIR[i].map(v => -v));
+const add = (p, k) => { const d = DIR[k % 12]; return [p[0]+d[0], p[1]+d[1], p[2]+d[2], p[3]+d[3]]; };
+const X = p => p[0] + p[1]*S3 + p[2]/2;
+const Y = p => p[1]/2 + p[2]*S3 + p[3];
+const key = p => p.join();
+const TURN = {3:4, 4:3, 6:2};                        // virage à chaque coin, en pas de 30°
+const APO = {3:S3/3, 4:.5, 6:S3};                    // distance centre -> côté
+const NEAR = Math.SQRT2 - 1e-6;                      // entre 1 et 1,41 : jamais dans un vrai pavage
+
+const BLUE='#1c4fc0', RED='#dd3825', YELLOW='#f0a91c', GREEN='#0f7f42', PINK='#e5668d', INK='#17140f';
+const ALL = [BLUE, RED, YELLOW, GREEN, PINK, INK];
+const BY_SIZE = {1:INK, 3:BLUE, 4:RED, 6:YELLOW};
+
+// ---------- Le dessin ----------
+let verts, grid, edges, free, freeGrid, centers, tiles, tileGrid;
+let fresh = [], flying = [];                         // points à peindre, points en mouvement
+let origin = null, strokes = [];                     // strokes : chaque geste = liste de groupes
+let marking = null;                                  // silhouette en cours de pose
+let size = 3, mode = 0, rub = false;                 // 0 : une couleur par taille
+let waves = [];                                      // les ondes en cours : [x, y, départ]
+let guide = null;                                    // à l'ouverture : la graine qui respire et la trace qui montre le geste
+
+const cell = (x, y) => Math.floor(x/2) + ':' + Math.floor(y/2);
+function* around(map, x, y) {
+  const i = Math.floor(x/2), j = Math.floor(y/2);
+  for (let a = i-1; a <= i+1; a++) for (let b = j-1; b <= j+1; b++) yield* map.get(a + ':' + b) || [];
+}
+const put = (map, x, y, v) => { const c = cell(x, y); map.has(c) ? map.get(c).push(v) : map.set(c, [v]); };
+
+function reset() {
+  verts = new Map(); grid = new Map(); edges = new Set(); free = new Map(); freeGrid = new Map(); fresh = []; flying = []; guide = null; waves = [];
+  centers = new Set(); tiles = new Map(); tileGrid = new Map();
+}
+
+function shape(n, p, k) {
+  const pts = [], dirs = [];
+  for (let i = 0; i < n; i++) { pts.push(p); dirs.push(k); p = add(p, k); k = (k + TURN[n]) % 12; }
+  let cx = 0, cy = 0;
+  for (const q of pts) { cx += X(q)/n; cy += Y(q)/n; }
+  return {n, pts, dirs, keys: pts.map(key), cx, cy, hub: n === 6 ? key(add(pts[0], dirs[0] + 2)) : null};
+}
+
+const sectors = (n, k) => { let m = 0; for (let i = 0; i < 6 - TURN[n]; i++) m |= 1 << ((k + i) % 12); return m; };
+// Un trou de 30° entre deux groupes ne pourrait plus jamais être rempli.
+function pinched(m) {
+  for (let i = 0; i < 12; i++)
+    if (!(m >> i & 1) && (m >> ((i+11)%12) & 1) && (m >> ((i+1)%12) & 1)) return true;
+  return false;
+}
+
+function fits(t) {
+  if (t.hub && verts.has(t.hub) && verts.get(t.hub).mask) return false;
+  for (let i = 0; i < t.n; i++) {
+    const v = verts.get(t.keys[i]), s = sectors(t.n, t.dirs[i]);
+    if (v) { if (v.mask & s || pinched(v.mask | s)) return false; continue; }
+    if (centers.has(t.keys[i])) return false;
+    const x = X(t.pts[i]), y = Y(t.pts[i]);
+    for (const w of around(grid, x, y)) {
+      const d = Math.hypot(w.x - x, w.y - y);
+      if (d < NEAR && Math.abs(d - 1) > 1e-6) return false;
+    }
+  }
+  return true;
+}
+
+const hash = (a, b) => { let h = Math.imul(a + 7919, 374761393) ^ Math.imul(b + 104729, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return (h ^ h >>> 16) >>> 0; };
+
+function addDot(p, n, from, k = 0) {
+  const x = X(p), y = Y(p), id = key(p);
+  const near = [...around(grid, x, y)].filter(w => Math.hypot(w.x - x, w.y - y) < 1.5).map(w => w.hue);
+  let hue = hash(verts.size, 11) % 6;
+  for (let j = 0; j < 6 && near.includes(hue); j++) hue = (hue + 1) % 6;
+  changed = true;
+  const v = {p, id, k, x, y, mark: marking, mask: 0, n, hue, zone: zone(x, y), from};
+  verts.set(id, v); put(grid, x, y, v); (from ? flying : fresh).push(v);
+  return v;
+}
+function place(t, from) {
+  changed = true;
+  t.keys.forEach((id, i) => {
+    const v = verts.get(id) || addDot(t.pts[i], t.n, from, t.dirs[i]);
+    v.mask |= sectors(t.n, t.dirs[i]);
+  });
+  for (let i = 0; i < t.n; i++) {
+    const a = t.keys[i], b = t.keys[(i+1) % t.n];
+    edges.add(a + '|' + b);
+    const twin = free.get(b + '|' + a);
+    if (twin) { free.delete(b + '|' + a); const c = freeGrid.get(twin.c); c.splice(c.indexOf(twin), 1); continue; }
+    const e = {p: t.pts[(i+1) % t.n], k: (t.dirs[i] + 6) % 12,
+      x1: X(t.pts[i]), y1: Y(t.pts[i]), x2: X(t.pts[(i+1)%t.n]), y2: Y(t.pts[(i+1)%t.n])};
+    const mx = (e.x1+e.x2)/2, my = (e.y1+e.y2)/2;
+    e.c = cell(mx, my); free.set(a + '|' + b, e); put(freeGrid, mx, my, e);
+  }
+  if (t.hub) centers.add(t.hub);
+  tiles.set(ident(t), t); put(tileGrid, t.cx, t.cy, t);
+}
+const ident = t => t.n + '/' + t.keys[0] + '/' + t.dirs[0];
+const pull = (map, x, y, v) => { const c = map.get(cell(x, y)); c.splice(c.indexOf(v), 1); };
+
+function remove(t) {
+  changed = true;
+  tiles.delete(ident(t)); pull(tileGrid, t.cx, t.cy, t);
+  if (t.hub) centers.delete(t.hub);
+  for (let i = 0; i < t.n; i++) {
+    const j = (i+1) % t.n, a = t.keys[i], b = t.keys[j];
+    edges.delete(a + '|' + b);
+    if (edges.has(b + '|' + a)) {                    // le voisin retrouve un bord libre
+      const e = {p: t.pts[i], k: t.dirs[i], x1: X(t.pts[j]), y1: Y(t.pts[j]), x2: X(t.pts[i]), y2: Y(t.pts[i])};
+      const mx = (e.x1+e.x2)/2, my = (e.y1+e.y2)/2;
+      e.c = cell(mx, my); free.set(b + '|' + a, e); put(freeGrid, mx, my, e);
+    } else { const e = free.get(a + '|' + b), c = freeGrid.get(e.c); free.delete(a + '|' + b); c.splice(c.indexOf(e), 1); }
+    verts.get(a).mask &= ~sectors(t.n, t.dirs[i]);   // les points restent, seuls
+  }
+}
+function erase(v) {
+  changed = true;
+  for (const t of [...around(tileGrid, v.x, v.y)]) if (t.keys.includes(v.id)) remove(t);
+  verts.delete(v.id); pull(grid, v.x, v.y, v); v.gone = true;
+}
+// Dessins gommés avec la première version de la gomme, qui enlevait des groupes entiers
+function eraseGroup(t) {
+  remove(t);
+  for (const id of t.keys) {
+    const v = verts.get(id);
+    if (!v.mask) { erase(v); continue; }
+    const left = [...around(tileGrid, v.x, v.y)].filter(q => q.keys.includes(id));
+    if (!left.some(q => q.n === v.n)) v.n = left[0].n;
+  }
+}
+
+const inside = (t, x, y) => t.pts.every((p, i) => {
+  const q = t.pts[(i+1) % t.n], px = X(p), py = Y(p);
+  return (X(q)-px)*(y-py) - (Y(q)-py)*(x-px) >= -1e-9;
+});
+// ---------- Un seul point ----------
+const clear = (x, y) => { for (const w of around(grid, x, y)) { const d = Math.hypot(w.x - x, w.y - y); if (d < NEAR && Math.abs(d - 1) > 1e-6) return false; } return true; };
+function spot(x, y, reach) {
+  let best = null, score = reach, gap = Infinity;
+  const test = p => { const a = X(p), b = Y(p), d = Math.hypot(a - x, b - y); if (d < score && clear(a, b)) { score = d; best = p; } };
+  const near = [...around(grid, x, y)];
+  for (const v of near) gap = Math.min(gap, Math.hypot(v.x - x, v.y - y));
+  if (gap < .5) return null;
+  for (const v of near) for (let k = 0; k < 12; k++) test(add(v.p, k));
+  if (!best && gap > NEAR) {                         // feuille vide autour : même trame que le point le plus proche
+    const v = closest(x, y), j = Math.round((y - v.y)/S3), i = Math.round(x - v.x - j/2);
+    score = 1;
+    for (let a = i-1; a <= i+1; a++) for (let b = j-1; b <= j+1; b++) test([v.p[0] + a, v.p[1], v.p[2] + b, v.p[3]]);
+  }
+  return best;
+}
+function closest(x, y) {
+  let best = null, gap = Infinity;
+  for (const v of verts.values()) { const d = Math.hypot(v.x - x, v.y - y); if (d < gap) { gap = d; best = v; } }
+  return best;
+}
+// Le creux d'un hexagone, s'il est encore vide
+function heart(x, y) {
+  for (const t of around(tileGrid, x, y)) if (t.hub && !verts.has(t.hub) && inside(t, x, y)) return add(t.pts[0], t.dirs[0] + 2);
+  return null;
+}
+function covered(x, y) { for (const t of around(tileGrid, x, y)) if (inside(t, x, y)) return true; return false; }
+function segDist(x, y, a, b, c, d) {
+  const u = Math.max(0, Math.min(1, (x-a)*(c-a) + (y-b)*(d-b)));   // côté de longueur 1
+  return Math.hypot(x - a - u*(c-a), y - b - u*(d-b));
+}
+
+// Essaie de coller un groupe au plus près du doigt. tap : n'importe quelle place voisine convient.
+function grow(x, y, n, tap, flank) {
+  const list = []; let gap = Infinity, pool = [...around(freeGrid, x, y)];
+  if (!pool.length) return null;
+  for (const e of pool) {
+    gap = Math.min(gap, segDist(x, y, e.x1, e.y1, e.x2, e.y2));
+    const cx = (e.x1+e.x2)/2 + (e.y2-e.y1)*APO[n], cy = (e.y1+e.y2)/2 - (e.x2-e.x1)*APO[n];
+    list.push([Math.hypot(cx-x, cy-y), e]);
+  }
+  if (flank && gap > 1.3) return null;
+  list.sort((a, b) => a[0] - b[0]);
+  let best = null, score = Infinity, seen = 0, side = null;
+  for (const [d, e] of list) {
+    if (seen > 5 || d > score + 1) break;
+    const t = shape(n, e.p, e.k);
+    if (!fits(t)) continue;
+    if (!tap) {
+      const hit = inside(t, x, y);
+      const left = hit ? 0 : Math.min(...t.pts.map((p, i) => { const q = t.pts[(i+1)%n]; return segDist(x, y, X(p), Y(p), X(q), Y(q)); }));
+      if (!hit && left > gap - .02) { if (!side && d < 2.4) side = t; if (d > gap + 2.5) break; continue; }
+    }
+    seen++;
+    // à distance égale, préfère la place qui s'emboîte par plusieurs côtés
+    const shared = t.keys.filter((a, i) => edges.has(t.keys[(i+1)%n] + '|' + a)).length;
+    const s = d - .3*(shared - 1);
+    if (s < score) { score = s; best = t; }
+  }
+  return best || (gap > .9 && !flank ? side : null);
+}
+
+// ---------- Couleur ----------
+function zone(x, y) {
+  const s = 15, i = Math.floor(x/s), j = Math.floor(y/s); let best = 0, dist = Infinity;
+  for (let a = i-1; a <= i+1; a++) for (let b = j-1; b <= j+1; b++) {
+    const d = Math.hypot((a + .15 + .7*(hash(a,b)%997)/997)*s - x, (b + .15 + .7*(hash(b,a+50)%997)/997)*s - y);
+    if (d < dist) { dist = d; best = (((a + 2*b) % 5) + 5) % 5; }
+  }
+  return best;
+}
+// 0 par taille, 1 chaque point, 2 zones, puis une seule encre ; le pinceau d'un point reste noir
+const COAL = '#2f2a22', SOLO = {3:INK, 4:BLUE, 5:RED, 6:YELLOW, 7:GREEN, 8:PINK};
+const ink = v => mode === 0 ? BY_SIZE[v.n] : mode === 1 ? ALL[v.hue] : mode === 2 ? ALL[v.zone] : v.n === 1 ? INK : mode === 3 && solid ? COAL : SOLO[mode];
+
+// ---------- Écran ----------
+const sheet = document.getElementById('sheet'), ctx = sheet.getContext('2d');
+const air = document.getElementById('air'), sky = air.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const TIME = 180;
+const BAND = 0;                                      // demi-largeur du trait en pixels ; 0 = un seul groupe, comme une pointe fine
+let W = 0, H = 0, U = 6, dirty = true;
+let base = 6, zoom = 1, eye = [0, 0];                // le regard : deux doigts zooment et déplacent, le dessin ne change pas
+const sx = x => W/2 + (x + origin[0] + eye[0])*U, sy = y => H/2 + (y + origin[1] + eye[1])*U;
+const toWorld = (px, py) => {
+  if (!solid) return [(px - W/2)/U - eye[0], (py - H/2)/U - eye[1]];
+  const [x, y] = aim(px, py); return [x + origin[0], y + origin[1]];
+};
+
+function fit() {
+  const r = sheet.getBoundingClientRect(), dpr = Math.min(3, devicePixelRatio || 1);
+  W = r.width; H = r.height; for (const c of [sheet, air]) {
+    c.width = Math.round(W*dpr); c.height = Math.round(H*dpr);
+    c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  base = 6;
+  if (origin) for (const v of verts.values())        // tablette tournée : tout le dessin reste visible
+    base = Math.min(base, (W/2 - 8)/Math.abs(v.x + origin[0]), (H/2 - 8)/Math.abs(v.y + origin[1]));
+  U = base*zoom; dirty = true;
+  if (guide && !guide.gone) guide = lure(guide.seed, guide.end, guide.t);
+  if (solid) level();
+}
+function paint(c, list, now) {
+  const byInk = new Map();
+  for (const v of list) {
+    if (v.from && now < v.from.t) continue;
+    let x = v.x, y = v.y;
+    if (v.from) { const e = (1 - Math.max(0, (now - v.from.t)/TIME))**3; x += v.from.x*e; y += v.from.y*e; }
+    const k = ink(v); let path = byInk.get(k);
+    if (!path) byInk.set(k, path = new Path2D());
+    x = sx(x); y = sy(y);
+    const r = U*(.26 + .19*(v.up || 0));
+    path.moveTo(x + r, y); path.arc(x, y, r, 0, 7);
+  }
+  for (const [k, path] of byInk) { c.fillStyle = k; c.fill(path); }
+}
+let aloft = false;
+function draw(now) {
+  const still = [];
+  for (const v of flying) if (v.gone) continue; else if (now - v.from.t >= TIME) { v.from = null; fresh.push(v); } else still.push(v);
+  flying = still;
+  if (dirty) { ctx.clearRect(0, 0, W, H); fresh = [...verts.values()].filter(v => !v.from); dirty = false; }
+  if (fresh.length) { paint(ctx, fresh, now); fresh = []; }
+  if (aloft) sky.clearRect(0, 0, W, H);
+  if (guide && guide.gone && now - guide.gone > 300) guide = null;
+  const swell = waves.length ? ripple(now) : [];
+  aloft = flying.length > 0 || swell.length > 0 || !!guide;
+  if (swell.length) paint(sky, swell.filter(v => !v.from), now);
+  if (flying.length) paint(sky, flying, now);
+  for (const v of swell) v.up = 0;
+  if (guide) whisper(now);
+}
+
+// ---------- La vague ----------
+// Chaque groupe posé lance une onde : les points voisins grossissent puis reviennent ; aucun ne bouge.
+// Un groupe s'emboîte pile (calé par deux côtés, ou collé d'un seul toucher) : un petit son doux, et un cran
+// dans le doigt si l'appareil sait vibrer. Le navigateur n'autorise les deux qu'après un premier toucher relevé.
+let felt = 0, sound = null, grain = null;
+function snug() {
+  const now = performance.now();
+  if (pace || now - felt < 70) return;
+  felt = now; tick();
+  if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(15);
+}
+function tick() {                                    // pointe douce : un souffle de papier et un corps rond, jamais deux fois pareil
+  if (!sound || sound.state !== 'running') return;
+  const t = sound.currentTime, v = .92 + Math.random()*.16, s = sound.createBufferSource(), f = sound.createBiquadFilter(), o = sound.createOscillator();
+  const fall = (from, loud, end) => {
+    const q = sound.createGain(); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(loud, t + .0015); q.gain.exponentialRampToValueAtTime(.0001, t + end);
+    from.connect(q).connect(sound.destination);
+  };
+  s.buffer = grain; f.type = 'bandpass'; f.frequency.value = 1700*v; f.Q.value = .9; s.connect(f); fall(f, .22, .016);
+  o.frequency.setValueAtTime(760*v, t); o.frequency.exponentialRampToValueAtTime(547*v, t + .06); fall(o, .2, .06);
+  s.start(t, Math.random()*.4); s.stop(t + .05); o.start(t); o.stop(t + .07);
+}
+function wake() {
+  try {
+    if (!sound) {
+      sound = new (window.AudioContext || window.webkitAudioContext)();
+      grain = sound.createBuffer(1, sound.sampleRate/2, sound.sampleRate);
+      const d = grain.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    }
+    if (sound.state !== 'running') sound.resume().catch(() => {});
+  } catch { sound = null; }
+}
+for (const n of ['pointerup', 'keydown']) addEventListener(n, wake, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden && sound) sound.suspend().catch(() => {}); });
+const SPREAD = 9, SPEED = 13, LIFE = 900;
+function splash(x, y) {
+  if (solid || pace || calm.matches) return;         // ni en volume, ni pour les graines
+  const now = performance.now(), last = waves[waves.length - 1];
+  if (last && now - last[2] < 20 && Math.hypot(last[0] - x, last[1] - y) < 1.5) return;
+  waves.push([x, y, now]);
+}
+function ripple(now) {
+  const moved = new Set(); waves = waves.filter(w => now - w[2] < LIFE);
+  for (const [x, y, t] of waves) {
+    const s = Math.max(0, now - t)/1000, ring = s*SPEED, fade = Math.min(1, (LIFE/1000 - s)/.3);
+    if (ring > SPREAD + 3) continue;
+    for (let i = Math.floor((x - SPREAD)/2); i <= (x + SPREAD)/2; i++) for (let j = Math.floor((y - SPREAD)/2); j <= (y + SPREAD)/2; j++)
+      for (const v of grid.get(i + ':' + j) || []) {
+        const d = Math.hypot(v.x - x, v.y - y), q = (d - ring)/1.5;
+        if (d > SPREAD || Math.abs(q) > 2) continue;
+        v.up = Math.max(v.up || 0, Math.exp(-q*q)*(1 - d/SPREAD)*fade); moved.add(v);
+      }
+  }
+  return [...moved];
+}
+
+// ---------- Guidage à l'ouverture ----------
+// Une trace pâle prolonge la graine, sur sa trame exacte : elle ne montre que des places où l'on peut vraiment poser.
+function lure(seed, end, t) {
+  const e = seed[seed.length - 1], A = add([0,0,0,0], e.k), B = add([0,0,0,0], e.k + 2), det = X(A)*Y(B) - Y(A)*X(B);
+  const at = (x, y) => {
+    const dx = x - e.x, dy = y - e.y, p = (dx*Y(B) - dy*X(B))/det, q = (X(A)*dy - Y(A)*dx)/det, i = Math.floor(p), j = Math.floor(q), far = p - i + q - j >= 1 ? 1 : 0;
+    return shape(3, e.p.map((v, n) => v + (i + far)*A[n] + (j + far)*B[n]), (e.k + 6*far) % 12);
+  };
+  let best = null, score = -Infinity;
+  for (const way of [1, -1]) for (const off of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) {   // le sens où il y a de la place
+    let [x, y, a] = end, good = -Math.abs(off); a += off;
+    const path = [], dots = new Map();
+    for (let k = 0; k < 26; k++) {
+      const g = at(x, y), px = sx(x), py = sy(y);
+      path.push([x, y]);
+      if (px < 30 || py < 30 || px > W - 30 || py > H - 30) good -= 3;
+      if (fits(g)) { good++; g.keys.forEach((id, i) => { if (!verts.has(id) && !dots.has(id)) dots.set(id, {x: X(g.pts[i]), y: Y(g.pts[i]), n: 3, hue: k % 6, zone: seed[0].zone, k}); }); }
+      x += Math.cos(a)*.9; y += Math.sin(a)*.9; a += way*(k < 5 ? .04 : .2);
+    }
+    if (good > score) { score = good; best = {path, dots: [...dots.values()]}; }
+  }
+  return {...best, seed, end, t, gone: 0};
+}
+function whisper(now) {
+  const {path, dots, seed, t, gone} = guide, still = calm.matches, s = (now - t)/1000, out = gone ? Math.max(0, 1 - (now - gone)/300) : 1;
+  if (s < 0) return;
+  const unit = v => Math.max(0, Math.min(1, v)), c = s % 5.8, h = unit((c - .9)/2.7), last = path.length - 1;
+  const head = still ? last : h*h*(3 - 2*h)*last, seen = still ? out : out*unit((c - .5)/.4)*unit((5 - c)/.8);
+  if (!still) {                                      // les points grossissent, l'écart ne bouge pas
+    const r = U*(.26 + .13*(.5 - .5*Math.cos(s*2*Math.PI/2.9))*out), path = new Path2D();
+    for (const v of seed) { const x = sx(v.x), y = sy(v.y); path.moveTo(x + r, y); path.arc(x, y, r, 0, 7); }
+    sky.fillStyle = ink(seed[0]); sky.fill(path);
+  }
+  sky.save();
+  sky.globalAlpha = .36*seen; paint(sky, dots.filter(d => d.k <= head), now);
+  const i = Math.min(last - 1, Math.floor(head)), f = head - i, mix = q => path[i][q] + (path[i+1][q] - path[i][q])*f;
+  sky.globalAlpha = .5*seen; sky.strokeStyle = INK; sky.lineWidth = 1.5;
+  sky.beginPath(); sky.arc(sx(mix(0)), sy(mix(1)), 16, 0, 7); sky.stroke();
+  sky.restore();
+}
+// Le premier toucher l'efface ; seul le choix de la couleur le laisse vivre
+for (const n of ['pointerdown', 'click']) addEventListener(n, e => { if (guide && !guide.gone && !e.target.closest?.('#color')) guide.gone = performance.now(); }, true);
+
+// ---------- Volume isométrique ----------
+// Le dessin devient un plan de cases carrées vu de biais : en isométrie, les points d'un cube
+// retombent exactement sur la trame de triangles, à chaque quart de tour.
+const TINT = {[BLUE]:['#7ea2f0','#12357f'], [RED]:['#f28b7b','#97210f'], [YELLOW]:['#f8d47c','#b87a0c'],
+  [GREEN]:['#63b98a','#0a5229'], [PINK]:['#f5b3c6','#a83a5c'], [INK]:['#5a5346','#17140f'], [COAL]:['#6b6353','#17140f']};
+const AUTO = {3:3, 6:6, 4:10, 1:1}, TALL = 30;      // le noir reste au sol : c'est le trait de dessin
+let solid = false, pulling = false, byHand = false, round = true, view = 0, rise = 0, stale = false, plan = null, shown = [], held = null;
+let heights = new Map(), pulls = [];                 // hauteurs choisies à la main, case par case
+let V = 6, VX = 0, VY = 0;
+
+// La silhouette se relève : chaque rangée devient un étage, et prend de l'épaisseur
+function stand(kind, part, voxels) {
+  const [soft, cap] = BODY[kind], foot = Math.max(...part.map(c => c.j)), rows = new Map(), floors = new Map();
+  for (const c of part) { const z = foot - c.j; if (!rows.has(z)) rows.set(z, []); rows.get(z).push(c); }
+  for (const [z, row] of rows) {
+    row.sort((a, b) => a.i - b.i);
+    const runs = [];
+    for (const c of row) { const last = runs[runs.length - 1]; if (last && c.i - last[last.length - 1].i <= 1) last.push(c); else runs.push([c]); }
+    floors.set(z, runs);
+  }
+  for (const [z, runs] of floors) for (const run of runs) {
+    const mid = (run[0].i + run[run.length - 1].i)/2, R = run.length/2;
+    const over = (floors.get(z + 1) || []).find(u => Math.abs((u[0].i + u[u.length - 1].i)/2 - mid) < R), slope = R - (over ? over.length/2 : 0);
+    for (const c of run) {
+      const dx = c.i - mid, deep = Math.min(cap, Math.floor(soft ? Math.sqrt(Math.max(0, R*R - dx*dx)) : cap < 99 ? cap : (run.length - 1)/2));
+      for (let d = -deep; d <= deep; d++) voxels.push({i: c.i, j: foot + d, z, v: c.v, soft, dx: dx/R, dy: d/Math.min(R, cap + .5), slope});
+    }
+  }
+}
+function survey(fresh) {
+  const cells = new Map(), at = (i, j) => i + ',' + j;
+  for (const v of verts.values()) {
+    const i = Math.round(v.x), j = Math.round(v.y), host = v.mask ? null : [...around(tileGrid, v.x, v.y)].find(t => inside(t, v.x, v.y));
+    const n = host ? host.n : v.n, line = n === 1, old = cells.get(at(i, j)), d = Math.hypot(v.x - i, v.y - j);
+    if (!old || (old.line && !line) || (old.line === line && d < old.d)) cells.set(at(i, j), {i, j, v, n, line, d});
+  }
+  for (const t of tiles.values())
+    for (let i = Math.ceil(t.cx - 2); i <= t.cx + 2; i++) for (let j = Math.ceil(t.cy - 2); j <= t.cy + 2; j++) {
+      const old = cells.get(at(i, j));
+      if ((old && !old.line) || !inside(t, i, j)) continue;
+      let v = null, d = 9;
+      for (const k of t.keys) { const w = verts.get(k), e = Math.hypot(w.x - i, w.y - j); if (e < d) { d = e; v = w; } }
+      cells.set(at(i, j), {i, j, v, n: t.n, line: false, d});
+    }
+  const figures = new Map(), voxels = [];
+  for (const [k, c] of cells) if (c.v.mark) { const m = c.v.mark; if (!figures.has(m.id)) figures.set(m.id, {kind: m.kind, cells: []}); figures.get(m.id).cells.push(c); cells.delete(k); }
+  for (const {kind, cells: part} of figures.values()) stand(kind, part, voxels);
+  const all = [...cells.values()], box = !fresh && plan, i0 = box ? plan.i0 : Math.min(...[...all, ...voxels].map(c => c.i)), j0 = box ? plan.j0 : Math.min(...[...all, ...voxels].map(c => c.j));
+  const A = box ? plan.A : Math.max(...[...all, ...voxels].map(c => c.i)) - i0 + 1, B = box ? plan.B : Math.max(...[...all, ...voxels].map(c => c.j)) - j0 + 1, blocks = [], posts = [];
+  for (const c of all) {
+    if (c.line && posts.every(p => Math.max(Math.abs(p.i - c.i), Math.abs(p.j - c.j)) > 3)) { c.post = true; posts.push(c); }
+    if (c.block) continue;
+    const b = c.block = {cells: [], n: c.n}, todo = [c]; blocks.push(b);
+    while (todo.length) {
+      const q = todo.pop(); b.cells.push(q);
+      for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) {
+        const o = cells.get(at(q.i + u, q.j + w));
+        if (o && !o.block && o.n === c.n) { o.block = b; todo.push(o); }
+      }
+    }
+    const I = b.cells.map(q => q.i), J = b.cells.map(q => q.j);
+    b.whole = !c.line && Math.max(Math.max(...I) - Math.min(...I), Math.max(...J) - Math.min(...J)) < 9;
+  }
+  for (const c of all) c.hand = heights.get(at(c.i, c.j)) || 1;
+  plan = {cells, voxels, filled: new Set(voxels.map(q => q.i + ',' + q.j + ',' + q.z)), all, blocks, A, B, i0, j0};
+  level(!!fresh);
+}
+const highest = () => plan.voxels.reduce((m, c) => Math.max(m, c.z + 1), plan.all.reduce((m, c) => Math.max(m, c.h), 1));
+function level(fit = true) {
+  for (const b of plan.blocks) { const h = Math.min(AUTO[b.n], 1 + Math.floor(Math.sqrt(b.cells.length)*1.4)); for (const c of b.cells) c.h = byHand ? c.hand : h; }   // un petit morceau reste bas
+  stale = true;
+  if (!fit) return;                                  // pendant le dessin, la vue ne bouge pas
+  const top = Math.max(10, highest()), {A, B} = plan;
+  V = Math.min(10, (W - 28)/((A + B)*S3), (H - 28)/((A + B)/2 + top));
+  VX = W/2 - (view % 2 ? B - A : A - B)*S3/2*V; VY = H/2 - ((A + B)/2 - top)/2*V;
+}
+const spin = (a, b) => { const {A, B} = plan; return view === 0 ? [a, b] : view === 1 ? [B-1-b, a] : view === 2 ? [A-1-a, B-1-b] : [b, A-1-a]; };
+const SHADE = '#d5c8ac', SUN = [1, .45, 2];         // le soleil ne tourne pas : l'ombre suit le dessin
+let front = new Map(), tops = new Map();             // ce qui est devant à chaque place ; hauteur de chaque case
+const place3 = (a, b, z) => ({id: (a - z + 999)*9999 + b - z + 999, d: a + b + z, x: VX + (a - b)*S3*V, y: VY + ((a + b)/2 - z)*V});
+function build() {
+  const lit = new Map(), at = (i, j) => i*9999 + j;
+  tops = new Map(); front = new Map();
+  for (const c of plan.all) tops.set(at(c.i - plan.i0, c.j - plan.j0), c.line ? 0 : Math.min(c.h, rise));
+  for (const c of plan.all) {
+    if (c.line || c.block.cells.length < 12) continue;  // ni les lignes ni les miettes ne font d'ombre
+    const h = Math.min(c.h, rise), i = c.i - plan.i0, j = c.j - plan.j0;
+    for (let k = 1; h - k*SUN[2] > 0; k++) { const q = at(i + Math.round(k*SUN[0]), j + Math.round(k*SUN[1])); lit.set(q, Math.max(lit.get(q) || 0, h - k*SUN[2])); }
+  }
+  for (const q of plan.voxels) if (q.z < rise) {
+    const i = q.i - plan.i0, j = q.j - plan.j0;
+    for (let k = 1; q.z + 1 - k*SUN[2] > -1; k++) { const hit = q.z + 1 - k*SUN[2]; if (hit <= 1) { const g = at(i + Math.round(k*SUN[0]), j + Math.round(k*SUN[1])); lit.set(g, Math.max(lit.get(g) || 0, 1)); } }
+  }
+  const put3 = (i, j, z, col, cell, dot) => {
+    const [a, b] = spin(i, j), p = place3(a, b, z), old = front.get(p.id);
+    if (!old || old.d < p.d) { p.col = col; p.cell = cell; p.dot = dot; front.set(p.id, p); }
+  };
+  for (const [q] of lit) { const i = Math.round(q/9999), j = q - i*9999; if (!tops.get(q)) put3(i, j, 0, SHADE, null); }
+  const [si, sj] = [[1,0],[0,1],[-1,0],[0,-1]][[0, 3, 2, 1][view]];   // le côté sombre fait toujours face à droite
+  const [ti, tj] = [[0,1],[1,0],[0,-1],[-1,0]][view], up = (i, j) => tops.get(at(i, j)) || 0;
+  for (const c of plan.all) {
+    const i = c.i - plan.i0, j = c.j - plan.j0, h = Math.min(c.h, rise), base = ink(c.v), [light, dark] = TINT[base], dim = (lit.get(at(i, j)) || 0) > h;
+    // Sur un arrondi, la teinte suit la pente au lieu de chaque petite marche
+    const steps = c.line ? [] : [[1,0],[-1,0],[0,1],[0,-1]].map(([u, w]) => Math.abs(up(i + u, j + w) - h)).filter(d => d && d < 4);
+    let tone = null;
+    if (steps.length > 0 && h > 1) {
+      const right = up(i - 2*si, j - 2*sj) - up(i + 2*si, j + 2*sj), left = up(i - 2*ti, j - 2*tj) - up(i + 2*ti, j + 2*tj);
+      tone = Math.max(right, left) < 2 ? light : right >= left ? dark : base;
+    }
+    for (let z = c.line && !c.post ? h - 1 : 0; z < h; z++)
+      if (tone && z > h - 4) put3(i, j, z, tone, c); else put3(i, j, z, c.line || h === 1 ? base : z === h - 1 ? (dim ? base : light) : (tops.get(at(i + si, j + sj)) || 0) <= z ? dark : base, c);
+  }
+  const full = (i, j, z) => z < rise && plan.filled.has(i + ',' + j + ',' + z);
+  for (const q of plan.voxels) if (q.z < rise) {
+    const base = ink(q.v), [light, dark] = TINT[base];
+    let tone;
+    if (!full(q.i, q.j, q.z + 1) && (!q.soft || q.slope > .9)) tone = light;
+    else if (q.soft) tone = q.dx*si + q.dy*sj >= q.dx*ti + q.dy*tj ? dark : base;
+    else tone = !full(q.i + si, q.j + sj, q.z) ? dark : base;
+    put3(q.i - plan.i0, q.j - plan.j0, q.z, tone, null, q.v);
+  }
+  shown = [...front.values()];
+}
+
+// Où tombe le doigt : sur ce qu'on voit à cet endroit, sinon sur le sol
+let sight = null, changed = false, nextSurvey = 0, settle = false;
+function aim(px, py) {
+  let best = null, gap = V*.8;
+  for (const p of sight || shown) if (p.cell || p.dot) { const d = Math.hypot(p.x - px, p.y - py); if (d < gap) { gap = d; best = p; } }
+  if (best) return best.cell ? [best.cell.i, best.cell.j] : [best.dot.x, best.dot.y];
+  const u = (px - VX)/(S3*V), w = 2*(py - VY)/V, a = (w + u)/2, b = (w - u)/2, {A, B, i0, j0} = plan;
+  const [i, j] = view === 0 ? [a, b] : view === 1 ? [b, B-1-a] : view === 2 ? [A-1-a, B-1-b] : [A-1-b, a];
+  return [i + i0, j + j0];
+}
+function drawSolid() {
+  const now = performance.now(), idle = !stroke && !finger;
+  if (changed && (idle || now > nextSurvey)) { changed = false; nextSurvey = now + 70; survey(); }
+  else if (settle && idle && !stale && rise >= TALL) { settle = false; if (shown.some(p => p.x < 6 || p.y < 6 || p.x > W - 6 || p.y > H - 6)) survey(true); }
+  if (stale) {
+    build(); stale = false;
+    ctx.clearRect(0, 0, W, H);
+    const byInk = new Map(), r = V*.27;
+    for (const p of shown) {
+      let path = byInk.get(p.col); if (!path) byInk.set(p.col, path = new Path2D());
+      path.moveTo(p.x + r, p.y); path.arc(p.x, p.y, r, 0, 7);
+    }
+    for (const [k, path] of byInk) { ctx.fillStyle = k; ctx.fill(path); }
+  }
+  if (rise < TALL) { rise = calm.matches ? TALL : rise + 1; stale = rise <= highest(); if (!stale) { rise = TALL; stale = calm.matches; } }
+}
+function setSolid(on) {
+  flush();
+  if (on && !verts.size) return;
+  solid = on; document.body.classList.toggle('solid', on); sky.clearRect(0, 0, W, H); aloft = false; waves = [];
+  for (const v of flying) { v.from = null; } flying = [];
+  touches.clear(); held = null; fingers.clear(); pinch = null;
+  pulling = false; sight = null; changed = settle = false;
+  if (on) { rise = 1; view = 0; survey(true); } else fit();
+  refresh();
+}
+function turn(way = 1) { view = (view + way + 4) % 4; survey(true); }
+const touches = new Map(), NOTCH = 80;               // un cran tous les 80 pixels
+let swipe = null;
+const middle = () => { let m = 0; for (const t of touches.values()) m += t; return m/touches.size; };
+function touchDown(e) {
+  try { sheet.setPointerCapture(e.pointerId); } catch {}
+  touches.set(e.pointerId, e.clientX);
+  if (touches.size === 1) { if (pulling) grab(e); return; }
+  undraw();
+  if (held && held.piece && held.moved) lift(held.piece, 0);
+  held = null; swipe = middle();
+}
+// Un deuxième doigt arrive : on voulait tourner, le début de trait s'efface
+function undraw() {
+  if (finger && finger.rub) { const f = finger; finger = null; endRub(f); }
+  else if (finger || stroke) { queue = []; stroke = finger = null; rebuild(); }
+}
+function touchMove(e) {
+  if (!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, e.clientX);
+  if (held && held.piece) return drag(e);
+  if (held) { drag(e); if (!held.moved) return; if (swipe === null) swipe = held.x + sheet.getBoundingClientRect().left; }
+  if (swipe === null) return;
+  const m = middle();
+  if (Math.abs(m - swipe) >= NOTCH) { const way = m > swipe ? 1 : -1; turn(way); swipe += way*NOTCH; }
+}
+function touchUp(e) {
+  if (!touches.delete(e.pointerId)) return;
+  if (held) release(e);
+  swipe = touches.size ? middle() : null;
+}
+// Le morceau sous le doigt, avec pour chaque case sa part de la montée (1 = tout, 0 = rien).
+// Droit : un plateau ; ce qui est à une autre hauteur ne bouge pas. Arrondi : un dôme ou une colline.
+function pieceOf(c) {
+  const near = q => { const out = []; for (let u = -1; u < 2; u++) for (let w = -1; w < 2; w++) if (u || w) out.push(plan.cells.get((q.i + u) + ',' + (q.j + w))); return out; };
+  const same = o => o && o.block === c.block && (round || o.hand === c.hand);
+  const whole = c.block.whole, reach = whole || (!round && c.hand > 1) ? Infinity : round ? 6 : 3, far = new Map([[c, 0]]);
+  for (const q of far.keys()) if (far.get(q) < reach) for (const o of near(q)) if (same(o) && !far.has(o)) far.set(o, far.get(q) + 1);
+  const cells = [...far.keys()];
+  let part = () => 1;
+  if (round && whole) {                              // petite forme : elle gonfle, du bord vers le centre
+    const rim = new Map(cells.filter(q => near(q).some(o => !far.has(o))).map(q => [q, 1]));
+    for (const q of rim.keys()) for (const o of near(q)) if (far.has(o) && !rim.has(o)) rim.set(o, rim.get(q) + 1);
+    const deep = Math.max(...rim.values());
+    part = q => Math.sin(Math.PI/2*rim.get(q)/deep);
+  } else if (round) part = q => .5 + .5*Math.cos(Math.PI*Math.hypot(q.i - c.i, q.j - c.j)/(reach + 1)) * (Math.hypot(q.i - c.i, q.j - c.j) > reach + 1 ? 0 : 1) - (Math.hypot(q.i - c.i, q.j - c.j) > reach + 1 ? .5 : 0);
+  return cells.map(q => ({c: q, base: q.hand, part: part(q)}));
+}
+const lift = (piece, delta) => { for (const q of piece) q.c.h = q.c.hand = Math.max(1, Math.min(TALL, q.base + Math.round(delta*q.part))); stale = true; };
+function grab(e) {
+  const r = sheet.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, gap = 22;
+  for (const p of shown) { const d = Math.hypot(p.x - x, p.y - y); if (d < gap) { gap = d; best = p; } }
+  held = {id: e.pointerId, x, y, moved: false, piece: byHand && best && best.cell ? pieceOf(best.cell) : null, delta: 0};
+}
+function drag(e) {
+  if (!held || e.pointerId !== held.id) return;
+  const r = sheet.getBoundingClientRect(), dx = e.clientX - r.left - held.x, dy = e.clientY - r.top - held.y;
+  if (Math.hypot(dx, dy) > 8) held.moved = true;
+  if (!held.piece || !held.moved) return;
+  const delta = Math.round(-dy/V);
+  if (delta !== held.delta) { held.delta = delta; lift(held.piece, delta); }
+}
+function release(e) {
+  if (!held || e.pointerId !== held.id) return;
+  const p = held; held = null;
+  if (!p.moved) { if (e.type === 'pointerup') turn(); return; }
+  if (p.piece && p.piece.some(q => q.c.hand !== q.base)) {
+    undone = []; log.push('p'); pulls.push(p.piece.map(q => [q.c.i + ',' + q.c.j, q.base]));
+    for (const q of p.piece) heights.set(q.c.i + ',' + q.c.j, q.c.hand);
+    level(); save(); refresh();
+  }
+}
+function unpull() {
+  const p = pulls.pop(); if (!p) return;
+  undone.push({pull: p, after: p.map(([k]) => [k, heights.get(k)])});
+  for (const [k, h] of p) heights.set(k, h);
+  survey(); save(); refresh();
+}
+
+// ---------- Geste ----------
+let queue = [], stroke = null, finger = null, lag = 0, pace = 0;
+const glide = (x, y) => calm.matches || solid ? null : {x, y, t: performance.now() + (lag += pace)};
+
+function pose(t, x, y) {
+  let fx = x - t.cx, fy = y - t.cy; const d = Math.hypot(fx, fy);
+  if (d < 1.2) {                                     // doigt déjà dessus : arrive depuis l'extérieur
+    const a = t.dirs[0]*Math.PI/6 + Math.PI/2;
+    fx = Math.cos(a)*1.2; fy = Math.sin(a)*1.2;
+  }
+  const sides = t.keys.filter((a, i) => edges.has(t.keys[(i+1) % t.n] + '|' + a)).length;
+  place(t, glide(fx, fy)); splash(t.cx, t.cy);
+  if (sides > 1 || (sides && finger && !finger.moved)) snug();
+  stroke.push([t.n, ...t.pts[0], t.dirs[0]]);
+}
+function poseDot(p, n, x, y) {
+  let fx = x - X(p), fy = y - Y(p); const d = Math.hypot(fx, fy);
+  if (d < .05) { fx = 0; fy = -1.2; } else { fx *= 1.2/d; fy *= 1.2/d; }
+  addDot(p, n, glide(fx, fy)); splash(X(p), Y(p));
+  stroke.push([1, ...p, n]);
+}
+// Pose ce qui convient sous le doigt ; renvoie vrai si quelque chose a été posé
+function drop(x, y, n, tap) {
+  if (n < 4) { const p = heart(x, y); if (p) { poseDot(p, n, x, y); snug(); return true; } }
+  if (n === 1) { const p = spot(x, y, tap ? 1.2 : .5); if (p) poseDot(p, 1, x, y); return !!p; }
+  if (covered(x, y)) return false;
+  const t = island(x, y, n) || grow(x, y, n, tap);
+  if (t) pose(t, x, y);
+  return !!t;
+}
+function seed(px, py) {
+  if (size === 1) { origin = toWorld(px, py); poseDot([0,0,0,0], 1, 0, 0); return; }
+  const k = {3:6, 4:0, 6:0}[size], t = shape(size, [0,0,0,0], k), w = toWorld(px, py);
+  origin = [w[0] - t.cx, w[1] - t.cy];
+  pose(t, t.cx, t.cy);
+}
+// Loin du dessin : un groupe séparé, sans lien visible, mais calé sur la même trame invisible
+// que le morceau le plus proche. Deux morceaux pourront donc se rejoindre net.
+function island(x, y, n) {
+  for (const f of around(freeGrid, x, y)) if (segDist(x, y, f.x1, f.y1, f.x2, f.y2) <= 2) return null;
+  const e = closest(x, y);
+  const sum = (...ks) => ks.reduce(add, [0,0,0,0]), k = e.k;
+  const [A, B] = n === 3 ? [sum(k), sum(k+2)] : n === 4 ? [sum(k), sum(k+3)] : [sum(k, k+2), sum(k+2, k+4)];
+  let best = null, score = Infinity;
+  for (const turn of n === 3 ? [0, 6] : [0]) {
+    const t0 = shape(n, e.p, (k + turn) % 12), dx = x - t0.cx, dy = y - t0.cy, det = X(A)*Y(B) - Y(A)*X(B);
+    const i0 = Math.round((dx*Y(B) - dy*X(B))/det), j0 = Math.round((X(A)*dy - Y(A)*dx)/det);
+    for (let i = i0-1; i <= i0+1; i++) for (let j = j0-1; j <= j0+1; j++) {
+      const t = shape(n, e.p.map((v, q) => v + i*A[q] + j*B[q]), (k + turn) % 12), d = Math.hypot(t.cx - x, t.cy - y);
+      if (d < score && fits(t)) { score = d; best = t; }
+    }
+  }
+  return best;
+}
+const local = (px, py) => { const w = toWorld(px, py); return [w[0] - origin[0], w[1] - origin[1]]; };
+
+function work() {
+  const until = performance.now() + 8;               // huit millièmes par image : le geste reste fluide
+  while (queue.length && performance.now() < until) {
+    const q = queue[0];
+    if (q.tries++ > 80 || !drop(q.x, q.y, q.n, false)) queue.shift();
+  }
+  if (!queue.length && !finger && stroke) endStroke();
+}
+function endStroke() {
+  if (stroke.length) { undone = []; strokes.push(stroke); log.push('s'); untouched = false; }
+  stroke = null; settle = true; save(); refresh();
+}
+const RUBBER = 12;                                   // rayon de la gomme, en pixels
+function rubAt(px, py, one) {
+  if (!verts.size) return;
+  sight = null;
+  const [x, y] = local(px, py), R = Math.min(2, RUBBER/(solid ? V : U));
+  let hit = [...around(grid, x, y)].map(v => [Math.hypot(v.x - x, v.y - y), v]).filter(h => h[0] <= R);
+  if (one) hit = hit.sort((a, b) => a[0] - b[0]).slice(0, 1);
+  for (const [, v] of hit) { finger.rub.push(v.id); erase(v); }
+  if (hit.length) dirty = true;
+}
+function endRub(f) {
+  if (f.rub.length) { undone = []; strokes.push(verts.size ? {d: f.rub} : 'clear'); log.push('s'); untouched = false; save(); }
+  settle = true;
+  refresh();
+}
+// Les anciennes silhouettes déjà posées se tiennent debout : [rond, demi-épaisseur maximale]
+const BODY = [[false, 99], [false, 1], [false, 3], [true, 99], [true, 5], [true, 1]];
+let marks = 0;
+function flush() { const f = finger; queue = []; finger = null; if (f && f.rub) endRub(f); if (stroke) endStroke(); }
+
+const fingers = new Map();
+let pinch = null;                                    // deux doigts à plat ; reste vrai tant que tout n'est pas relevé
+function grip() {
+  const [a, b] = [...fingers.values()], m = [(a[0] + b[0])/2, (a[1] + b[1])/2];
+  return {m, d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))};
+}
+function look() {
+  const now = grip(), far = Math.max(.35, Math.min(5, pinch.zoom*now.d/pinch.d));
+  zoom = Math.abs(far - 1) < .05 ? 1 : far; U = base*zoom;
+  eye = [(now.m[0] - W/2)/U - pinch.at[0], (now.m[1] - H/2)/U - pinch.at[1]];
+  if (pinch.box) {                                   // un bout du dessin reste toujours à l'écran
+    const [x0, y0, x1, y1] = pinch.box, keep = 70;
+    eye[0] += Math.max(0, keep - sx(x1))/U - Math.max(0, sx(x0) - W + keep)/U;
+    eye[1] += Math.max(0, keep - sy(y1))/U - Math.max(0, sy(y0) - H + keep)/U;
+  }
+  dirty = true;
+}
+function startPinch() {
+  const g = grip(); let box = null;
+  for (const v of verts.values()) box = box ? [Math.min(box[0], v.x), Math.min(box[1], v.y), Math.max(box[2], v.x), Math.max(box[3], v.y)] : [v.x, v.y, v.x, v.y];
+  pinch = {...g, zoom, at: [(g.m[0] - W/2)/U - eye[0], (g.m[1] - H/2)/U - eye[1]], box};
+}
+function straight() { zoom = 1; eye = [0, 0]; U = base; dirty = true; }
+function put2(e) { const r = sheet.getBoundingClientRect(); fingers.set(e.pointerId, [e.clientX - r.left, e.clientY - r.top]); }
+
+sheet.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  if (!solid) {
+    put2(e);
+    if (pinch) { if (fingers.size === 2) startPinch(); return; }
+    if (fingers.size > 1) {                          // un deuxième doigt tout de suite : on voulait regarder, pas dessiner ; plus tard, c'est la paume
+      if (fingers.size > 2 || (finger && performance.now() - finger.t > 350)) return;
+      try { sheet.setPointerCapture(e.pointerId); } catch {}
+      undraw(); return startPinch();
+    }
+  }
+  if (solid) { touchDown(e); if (pulling || touches.size > 1 || swipe !== null) return; sight = shown; }
+  if (finger) return;
+  e.preventDefault();
+  if (stroke) { let guard = 400; while (queue.length && guard--) work(); flush(); }
+  try { sheet.setPointerCapture(e.pointerId); } catch {}
+  const r = sheet.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  const t = performance.now();
+  if (rub) { finger = {id: e.pointerId, t, px, py, sx: px, sy: py, moved: false, rub: []}; return; }
+  stroke = []; finger = {id: e.pointerId, t, px, py, sx: px, sy: py, moved: false, n: size};
+  if (!verts.size) { seed(px, py); finger.done = true; }
+  else finger.done = drop(...local(px, py), size, true);
+});
+sheet.addEventListener('pointermove', e => {
+  if (solid) { touchMove(e); if (pulling || touches.size !== 1 || swipe !== null) return; }
+  else if (fingers.has(e.pointerId)) { put2(e); if (pinch) { if (fingers.size > 1) look(); return; } }
+  if (!finger || e.pointerId !== finger.id) return;
+  const r = sheet.getBoundingClientRect(), more = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+  for (const m of more.length ? more : [e]) {
+    const px = Math.max(8, Math.min(W - 8, m.clientX - r.left)), py = Math.max(8, Math.min(H - 8, m.clientY - r.top));
+    if (finger.rub) {
+      if (!finger.moved && Math.hypot(px - finger.sx, py - finger.sy) < 5) continue;
+      finger.moved = true;
+      const n = Math.ceil(Math.hypot(px - finger.px, py - finger.py)/6);
+      for (let i = 1; i <= n; i++) rubAt(finger.px + (px - finger.px)*i/n, finger.py + (py - finger.py)*i/n);
+      finger.px = px; finger.py = py; continue;
+    }
+    if (!finger.moved && Math.hypot(px - finger.sx, py - finger.sy) < 5) continue;
+    finger.moved = true;
+    const d = Math.hypot(px - finger.px, py - finger.py), steps = Math.floor(d/((solid ? V*.8 : U)*.5));
+    if (!steps) continue;
+    for (let i = 1; i <= steps; i++) {
+      const [x, y] = local(finger.px + (px - finger.px)*i/steps, finger.py + (py - finger.py)*i/steps);
+      queue.push({x, y, n: size, tries: 0});
+      const nx = -(py - finger.py)/d, ny = (px - finger.px)/d;
+      for (let o = .8; o <= BAND/U; o += .8) for (const g of [o, -o])
+        if (size > 1) queue.push({x: x + nx*g, y: y + ny*g, n: size, tries: 0});
+    }
+    finger.px = px; finger.py = py;
+  }
+});
+function up(e) {
+  if (solid) touchUp(e);
+  fingers.delete(e.pointerId);
+  if (pinch) { if (!fingers.size) pinch = null; else if (fingers.size > 1) startPinch(); return; }
+  if (!finger || e.pointerId !== finger.id) return;
+  if (finger.rub) { const f = finger; if (!f.moved) rubAt(f.px, f.py, true); finger = null; return endRub(f); }
+  if (!finger.moved && !finger.done) {               // tap sur une zone pleine : se colle au bord le plus proche
+    const [x, y] = local(finger.px, finger.py), t = size > 1 && grow(x, y, size, true);
+    if (t) pose(t, x, y);
+  }
+  finger = null;
+}
+sheet.addEventListener('pointerup', up);
+sheet.addEventListener('pointercancel', up);
+for (const n of ['contextmenu', 'selectstart', 'gesturestart']) addEventListener(n, e => e.preventDefault());
+
+// ---------- Boutons ----------
+const $ = id => document.getElementById(id);
+// Réagit dès le contact : Android avale le « click » qui suit de près un trait. Le click reste pour le clavier.
+const press = (id, act) => {
+  $(id).addEventListener('pointerdown', e => { if (e.button === 0) act(); });
+  $(id).addEventListener('click', e => { if (e.detail === 0) act(); });
+};
+const dot = (x, y, r, fill) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" ${fill ? `fill="${fill}"` : 'fill="none" stroke="#17140f" stroke-width="2"'}/>`;
+const MODES = ['Une couleur par taille de groupe', 'Chaque point différent', 'Voisins de la même couleur', 'Tout noir', 'Tout bleu', 'Tout rouge', 'Tout jaune', 'Tout vert', 'Tout rose'];
+const GRIDS = [[0,0,0,1,1,1,2,2,2], [0,3,1,4,2,5,1,0,3], [0,0,4,0,4,4,3,3,4]];
+const swatch = m => '<svg viewBox="0 0 44 44">' + Array.from({length: 9}, (_, i) => dot(8 + 14*(i%3), 8 + 14*Math.floor(i/3), 5.5, m < 3 ? ALL[GRIDS[m][i]] : i === 4 ? INK : SOLO[m])).join('') + '</svg>';
+let undone = [];                                     // ce qu'on peut rétablir ; un nouveau geste l'oublie
+let log = [];                                        // ordre des gestes : s = dessin, p = hauteur tirée
+function refresh() {
+  if (solid && !verts.size) return setSolid(false);
+  for (const n of [1, 3, 4, 6]) {
+    const b = $('g' + n), R = {1:0, 3:11.5, 4:14.1, 6:16}[n], on = !pulling && !rub && n === size;
+    b.setAttribute('aria-pressed', on);
+    b.innerHTML = '<svg viewBox="0 0 44 44">' + Array.from({length: n}, (_, i) => {
+      const a = -Math.PI/2 + (n === 4 ? Math.PI/4 : 0) + i*2*Math.PI/n;
+      return dot(22 + R*Math.cos(a), (n === 3 ? 25 : 22) + R*Math.sin(a), (on ? 5.5 : 4.5) + (n === 1 ? 2 : 0), on && INK);
+    }).join('') + '</svg>';
+  }
+  $('rub').setAttribute('aria-pressed', rub);
+  $('rubber').style.fill = rub ? INK : 'none';
+  $('color').setAttribute('aria-label', 'Couleur : ' + MODES[mode]);
+  $('color').innerHTML = swatch(mode);
+  $('auto').setAttribute('aria-pressed', !byHand); $('dome').setAttribute('aria-pressed', pulling);
+  $('cube').setAttribute('aria-pressed', solid); $('export').disabled = !verts.size; $('cube').disabled = !verts.size;
+  if (!verts.size) $('formats').hidden = true;
+  $('export').setAttribute('aria-expanded', !$('formats').hidden);
+  $('redo').disabled = !undone.length;
+  $('undo').disabled = !strokes.length && !(solid && pulls.length);
+}
+function rebuild() {
+  changed = settle = true;
+  reset();
+  let from = strokes.length;
+  while (from > 0 && strokes[from-1] !== 'clear') from--;
+  for (const s of strokes.slice(from)) {
+    if (s.x) for (const i of s.x) { const t = tiles.get(i); if (t) eraseGroup(t); }
+    else if (s.d) for (const i of s.d) { const v = verts.get(i); if (v) erase(v); }
+    else { marking = s.s === undefined ? null : {id: ++marks, kind: s.s}; for (const [n, a, b, c, d, k] of s.g || s) n === 1 ? addDot([a,b,c,d], k, null) : place(shape(n, [a,b,c,d], k), null); marking = null; }
+  }
+  const first = strokes[from];
+  origin = first ? first.o || origin : null;
+  dirty = true;
+}
+for (const n of [1, 3, 4, 6]) press('g' + n, () => { size = n; pulling = rub = false; refresh(); });
+press('color', () => { mode = mode ? 0 : 3; dirty = stale = true; refresh(); save(); });   // un ancien dessin bleu ou rouge le reste tant qu'on n'y touche pas
+press('rub', () => { rub = pulling || !rub; pulling = false; refresh(); });
+press('cube', () => setSolid(!solid));
+press('turn', () => turn());
+for (const id of ['auto', 'dome']) press(id, () => {
+  const was = byHand; byHand = pulling = id !== 'auto';
+  if (pulling) rub = false;
+  if (was !== byHand) { rise = 1; level(); }
+  save(); refresh();
+});
+press('undo', () => {
+  flush();
+  if (solid && pulls.length && (log[log.length - 1] === 'p' || !strokes.length)) { log.splice(log.lastIndexOf('p'), 1); return unpull(); }
+  const last = log.lastIndexOf('s'); if (last >= 0) log.splice(last, 1);
+  const gone = strokes.pop(), back = [gone];
+  if (gone && gone.seed && strokes[strokes.length - 1] === 'clear') { back.unshift(strokes.pop()); log.pop(); }   // rend le dessin d'avant la corbeille
+  if (gone) undone.push({back});
+  untouched = false; rebuild(); save(); refresh();
+});
+press('redo', () => {
+  flush();
+  const u = undone.pop(); if (!u) return;
+  if (u.pull) {
+    log.push('p'); pulls.push(u.pull); for (const [k, h] of u.after) heights.set(k, h);
+    if (solid) survey();
+  } else { for (const s of u.back) { strokes.push(s); log.push('s'); } untouched = false; rebuild(); }
+  save(); refresh();
+});
+press('clear', () => {                               // nouvelle feuille : des graines, puis vraiment vide, puis d'autres graines
+  flush(); if (solid) setSolid(false);
+  undone = []; straight();
+  rub = false; heights.clear(); pulls = []; log = log.filter(l => l === 's');
+  if (untouched) { untouched = false; strokes.pop(); log.pop(); rebuild(); save(); refresh(); return; }
+  if (verts.size) { strokes.push('clear'); log.push('s'); }
+  rebuild(); save(); dirty = false; ctx.clearRect(0, 0, W, H); sow(); refresh();
+});
+
+// ---------- Export : SVG par calques ou PNG, tous deux sur le papier ----------
+const NAMES = {[BLUE]:'bleu', [RED]:'rouge', [YELLOW]:'jaune', [GREEN]:'vert', [PINK]:'rose', [INK]:'noir', [SHADE]:'ombre', [COAL]:'noir-moyen'};
+for (const [k, [light, dark]] of Object.entries(TINT)) { NAMES[light] = NAMES[k] + '-clair'; if (k !== INK) NAMES[dark] = NAMES[k] + '-fonce'; }
+function framed() {
+  const dots = solid ? shown.map(p => [p.x/V, p.y/V, p.col]) : [...verts.values()].map(v => [v.x, v.y, ink(v)]);
+  const x0 = Math.min(...dots.map(d => d[0])) - 4, y0 = Math.min(...dots.map(d => d[1])) - 4;
+  return {dots, x0, y0, wide: Math.max(...dots.map(d => d[0])) + 4 - x0, high: Math.max(...dots.map(d => d[1])) + 4 - y0};
+}
+function picture() {                                 // jusqu'à 3000 pixels de grand côté, sans grossir exagérément un petit dessin
+  const {dots, x0, y0, wide, high} = framed(), k = Math.min(40, 3000/Math.max(wide, high)), c = document.createElement('canvas'), q = c.getContext('2d'), byInk = new Map();
+  c.width = Math.round(wide*k); c.height = Math.round(high*k);
+  q.fillStyle = '#f0e7d5'; q.fillRect(0, 0, c.width, c.height);
+  for (const [x, y, col] of dots) {
+    let path = byInk.get(col); if (!path) byInk.set(col, path = new Path2D());
+    path.moveTo((x - x0 + .27)*k, (y - y0)*k); path.arc((x - x0)*k, (y - y0)*k, .27*k, 0, 7);
+  }
+  for (const [col, path] of byInk) { q.fillStyle = col; q.fill(path); }
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('image vide')), 'image/png'));
+}
+function vector() {
+  const {dots, x0, y0, wide, high} = framed(), U = 10, w = wide*U, h = high*U, layers = new Map();
+  for (const [x, y, col] of dots) { if (!layers.has(col)) layers.set(col, []); layers.get(col).push(`<circle cx="${((x - x0)*U).toFixed(2)}" cy="${((y - y0)*U).toFixed(2)}" r="2.7"/>`); }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="0 0 ${w.toFixed(1)} ${h.toFixed(1)}"><g id="papier"><rect width="100%" height="100%" fill="#f0e7d5"/></g>` +
+    [...layers].map(([col, c]) => `<g id="${NAMES[col] || 'points'}" fill="${col}">${c.join('')}</g>`).join('') + '</svg>';
+}
+(async () => {
+  // dans Claude, l'appli enregistre ; sur une adresse à soi, c'est le navigateur
+  const browser = {save: async ({filename, data}) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }};
+  const downloads = window.claude?.use ? await window.claude.use('downloads') : window.parent === window ? browser : null;
+  if (!downloads) return;
+  $('export').hidden = false;
+  let opened = 0;
+  press('export', () => {                            // l'icône se dédouble juste au-dessus d'elle
+    opened = performance.now();
+    const box = $('formats'), b = $('export').getBoundingClientRect();
+    box.hidden = !box.hidden; box.style.left = Math.max(74, Math.min(innerWidth - 74, b.left + b.width/2)) + 'px'; refresh();
+  });
+  sheet.addEventListener('pointerdown', () => { if (!$('formats').hidden) { $('formats').hidden = true; refresh(); } });
+  for (const b of $('formats').children) b.addEventListener('click', async () => {   // un vrai clic : c'est lui qui autorise l'enregistrement
+    if (performance.now() - opened < 300) return;    // les bulles sortent sous le doigt : ce toucher-là ne choisit rien
+    const type = b.dataset.f;
+    if (!solid) flush();
+    $('formats').hidden = true; refresh();
+    if (!verts.size) return;
+    try {
+      const data = type === 'svg' ? new Blob([vector()], {type: 'image/svg+xml'}) : await picture();
+      await downloads.save({filename: (solid ? 'pavage-volume.' : 'pavage-a-plat.') + type, data});
+    }
+    catch (e) {
+      if (!e || e.code === 'declined') return;
+      $('note').textContent = e.code === 'host_unavailable' ? "L'application ne peut pas enregistrer ici. Ouvre cette page dans ton navigateur pour récupérer le fichier." : "L'enregistrement n'a pas marché. Réessaie dans un instant.";
+      setTimeout(() => { $('note').textContent = ''; }, 8000);
+    }
+  });
+})();
+
+// ---------- Garder le dessin si la page se recharge ----------
+function save() {
+  // le premier geste d'une feuille retient où elle était posée
+  strokes.forEach((s, i) => { if (s !== 'clear' && !s.o && !s.x && !s.d && (!i || strokes[i-1] === 'clear')) strokes[i] = {g: s.g || s, o: origin, s: s.s}; });
+  try { localStorage.setItem('pavage', JSON.stringify({strokes, mode, byHand, heights: [...heights]})); } catch {}
+}
+reset();
+try { const s = JSON.parse(localStorage.getItem('pavage')); if (s && Array.isArray(s.strokes)) { strokes = s.strokes; mode = s.mode || 0; byHand = !!s.byHand; heights = new Map(s.heights || []); rebuild(); } } catch { strokes = []; reset(); origin = null; }
+
+// ---------- Graines : jamais de page blanche ----------
+// Six petits groupes qui ne représentent rien ; ils ne sont gardés que si la personne dessine
+let waiting = true, untouched = false;               // semer dès que la feuille a sa taille ; graines encore intactes
+function sow() {
+  const any = (a, b) => a + Math.random()*(b - a), spots = [], kept = size;
+  for (let tries = 0, gap = Math.min(W, H)*.3; spots.length < 6 && tries < 900; tries++) {
+    const p = [any(W*.14, W*.86), any(H*.12, H*.88)];
+    if (p[0] > W - 170 && p[1] < 130) continue;
+    if (spots.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > gap)) spots.push(p); else gap *= .997;
+  }
+  spots.sort((p, q) => Math.hypot(p[0] - W/2, p[1] - H/2) - Math.hypot(q[0] - W/2, q[1] - H/2));   // la première graine, la plus au centre, sert de guide
+  let lead = null;
+  stroke = []; lag = 0; pace = 22;
+  const trail = (x, y, n, steps) => {
+    let a = any(0, 6.28); const bend = any(-.35, .35);
+    for (let k = 0; k < steps; k++) {
+      if (!verts.size) { size = n; seed(x, y); size = kept; }
+      else for (let again = 0; again < 3 && drop(...local(x, y), n, false); again++);
+      x = Math.max(20, Math.min(W - 20, x + Math.cos(a)*U*.9)); y = Math.max(20, Math.min(H - 20, y + Math.sin(a)*U*.9)); a += bend + any(-.25, .25);
+    }
+    return [x, y, a];
+  };
+  const extra = [3, 4, 6][Math.floor(any(0, 3))];
+  spots.forEach(([x, y], i) => {
+    if (i === 4) { const [u, v] = trail(x, y, 3, 7); trail(u, v, 6, 8); }
+    else { const n = [3, 6, 4, 1, 0, extra][i]; const [u, v, a] = trail(x, y, n, {1: 16, 3: 11, 4: 10, 6: 12}[n]); if (!i) lead = [[...verts.values()], [...local(u, v), a]]; }
+  });
+  const ready = performance.now() + lag + TIME;
+  pace = lag = 0;
+  strokes.push({g: stroke, o: origin, seed: true}); log.push('s'); stroke = null; untouched = true;
+  return [...lead, ready];
+}
+function welcome() {
+  if (!waiting || W < 120 || H < 120) return;
+  waiting = false;
+  if (!verts.size) { guide = lure(...sow()); refresh(); }
+}
+
+new ResizeObserver(() => { fit(); welcome(); }).observe(sheet);
+fit(); welcome(); refresh();
+(function frame(now) {
+  if (solid) { if (queue.length || stroke) work(); drawSolid(); }
+  else { if (queue.length || stroke) work(); draw(performance.now()); }
+  requestAnimationFrame(frame);
+})();
+window.pavage = {vector, volume: () => ({solid, byHand, view, rise, V, points: shown.map(p => ({x: p.x, y: p.y, col: p.col})), blocks: plan ? plan.blocks.map(b => ({n: b.n, h: Math.max(...b.cells.map(c => c.h)), up: b.cells.filter(c => c.h > 1).length, size: b.cells.length})) : []}), state: () => ({tiles: [...tiles.values()], free: free.size, verts: [...verts.values()], busy: queue.length > 0 || !!stroke || (solid ? changed || stale : dirty || flying.length > 0 || fresh.length > 0), U, W, H, origin, strokes: strokes.length, size, mode, guide, waves: waves.length, zoom, eye, undone: undone.length})};
+}
+</script>
+</body>
+</html>
